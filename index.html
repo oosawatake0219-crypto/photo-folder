@@ -245,7 +245,12 @@ input[type=email], input[type=password] { font: inherit; font-size: 1rem; color:
     $("loginErr").textContent = ""; $("loginBtn").disabled = true;
     const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
     $("loginBtn").disabled = false;
-    if (error) $("loginErr").textContent = "メールアドレスかパスワードが違います。";
+    if (error) {
+      const m = String(error.message || "");
+      $("loginErr").textContent = /invalid login credentials/i.test(m) ? "メールアドレスかパスワードが違います。"
+        : /fetch|network|load failed/i.test(m) ? "通信できませんでした。電波を確認するか、Safari / Chrome で開き直してください。"
+        : "ログインできませんでした（" + m + "）";
+    }
   });
   $("nameForm").addEventListener("submit", async (e) => {
     e.preventDefault();
