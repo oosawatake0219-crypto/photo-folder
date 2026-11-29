@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ふたりの写真フォルダ</title>
+<meta name="theme-color" content="#2f6b5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="写真フォルダ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: sticky header with upload + folder chips, then a responsive photo grid; tapping a photo opens a detail sheet for editing. */
+:root {
+  --bg: #f4f6f4;
+  --surface: #ffffff;
+  --fg: #1f2a26;
+  --muted: #5f6d67;
+  --line: #d9e0dc;
+  --accent: #2f6b5a;
+  --accent-fg: #ffffff;
+  --accent-soft: #e2eee9;
+  --danger: #b3412f;
+  --danger-soft: #f8e6e2;
+  --shadow: 0 1px 2px rgba(20,40,32,.08), 0 4px 14px rgba(20,40,32,.06);
+  --font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141a18; --surface: #1d2522; --fg: #e6ece9; --muted: #9aa8a2; --line: #2f3a36;
+    --accent: #6fbfa5; --accent-fg: #0f1a16; --accent-soft: #233a32;
+    --danger: #ec8b78; --danger-soft: #3a2420;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141a18; --surface: #1d2522; --fg: #e6ece9; --muted: #9aa8a2; --line: #2f3a36;
+  --accent: #6fbfa5; --accent-fg: #0f1a16; --accent-soft: #233a32;
+  --danger: #ec8b78; --danger-soft: #3a2420;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1100px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+header .wrap { padding-block: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.45rem; margin: 0; letter-spacing: .02em; text-wrap: balance; }
+.count { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.btn { font: inherit; font-weight: 500; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible, .chip:focus-visible, .tile:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.danger { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+.btn[disabled] { opacity: .55; cursor: default; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.chip { flex: none; font: inherit; font-size: .85rem; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); border-color: var(--accent); font-weight: 500; }
+.chip .n { font-variant-numeric: tabular-nums; opacity: .7; margin-left: 4px; }
+main .wrap { padding-block: 18px 48px; display: flex; flex-direction: column; gap: 16px; }
+.notice { border-radius: 10px; padding: 10px 14px; background: var(--accent-soft); font-size: .9rem; }
+.notice.warn { background: var(--danger-soft); }
+.drop { border: 2px dashed var(--line); border-radius: 14px; padding: 18px; text-align: center; color: var(--muted); font-size: .9rem; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+@media (max-width: 460px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+.tile { all: unset; cursor: pointer; display: flex; flex-direction: column; background: var(--surface); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); min-width: 0; }
+.tile .ph { aspect-ratio: 1 / 1; max-width: 100%; background: var(--line); display: grid; place-items: center; color: var(--muted); font-size: .8rem; }
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile .cap { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tile .cap b { font-weight: 500; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .cap span { color: var(--muted); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { text-align: center; padding: 48px 16px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.empty strong { font-family: var(--font-display); color: var(--fg); font-size: 1.1rem; }
+/* detail sheet */
+.sheet { position: fixed; inset: 0; z-index: 20; background: rgba(10,16,14,.6); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.panel { background: var(--surface); color: var(--fg); border-radius: 16px; width: 100%; max-width: 760px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; }
+.panel .big { background: #0d1210; display: grid; place-items: center; }
+.panel .big img { max-height: 60vh; width: auto; max-width: 100%; display: block; }
+.form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+label { font-size: .8rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; letter-spacing: .03em; }
+input[type=text], textarea { font: inherit; font-size: 1rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+textarea { min-height: 72px; resize: vertical; }
+.meta { font-size: .78rem; color: var(--muted); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+.actions .r { display: flex; gap: 8px; flex-wrap: wrap; }
+.confirm { background: var(--danger-soft); border-radius: 10px; padding: 10px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .9rem; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: .9rem; z-index: 30; }
+@media (prefers-reduced-motion: no-preference) { .tile { transition: transform .15s; } .tile:hover { transform: translateY(-2px); } }
+</style>
+
+<style>
+html, body { margin: 0; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+.center { min-height: 80vh; display: grid; place-items: center; padding-block: 24px; }
+.card { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 24px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; }
+.card h1 { text-align: center; }
+.card p { margin: 0; color: var(--muted); font-size: .9rem; }
+.card .btn { justify-content: center; padding-block: 10px; }
+input[type=email], input[type=password] { font: inherit; font-size: 1rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; width: 100%; }
+.err { color: var(--danger); font-size: .85rem; min-height: 1.2em; }
+.me { font-size: .8rem; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.linkbtn { all: unset; cursor: pointer; text-decoration: underline; color: var(--muted); font-size: .8rem; }
+.top-r { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+</style>
+</head>
+<body>
+
+<!-- 設定がまだのとき -->
+<section id="vSetup" class="wrap center" hidden>
+  <div class="card">
+    <h1>設定がまだです</h1>
+    <p>config.js に Supabase の「Project URL」と「Publishable key（anon key）」を貼り付けてから、もう一度公開してください。</p>
+  </div>
+</section>
+
+<!-- ログイン -->
+<section id="vLogin" class="wrap center" hidden>
+  <form class="card" id="loginForm">
+    <h1>ふたりの写真フォルダ</h1>
+    <p>作成者から受け取ったメールアドレスとパスワードでログインしてください。一度ログインすれば次からは不要です。</p>
+    <label>メールアドレス<input type="email" id="email" autocomplete="username" required></label>
+    <label>パスワード<input type="password" id="password" autocomplete="current-password" required></label>
+    <div class="err" id="loginErr"></div>
+    <button class="btn primary" id="loginBtn" type="submit">ログイン</button>
+  </form>
+</section>
+
+<!-- 名前の登録（初回だけ） -->
+<section id="vName" class="wrap center" hidden>
+  <form class="card" id="nameForm">
+    <h1>あなたの呼び名</h1>
+    <p>「だれが追加したか」の表示に使います。あとから変えられます。</p>
+    <label>呼び名<input type="text" id="nameInput" maxlength="20" required placeholder="例：たけお"></label>
+    <button class="btn primary" type="submit">はじめる</button>
+  </form>
+</section>
+
+<!-- メイン画面 -->
+<div id="vMain" hidden>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>ふたりの写真フォルダ</h1>
+        <div class="count" id="count">読み込み中…</div>
+      </div>
+      <div class="top-r">
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        <button class="btn primary" id="addBtn">＋ 写真を追加</button>
+        <div class="me"><span id="meName"></span><button class="linkbtn" id="renameBtn" type="button">名前変更</button><button class="linkbtn" id="logoutBtn" type="button">ログアウト</button></div>
+      </div>
+    </div>
+    <div class="chips" id="chips" role="toolbar" aria-label="フォルダで絞り込み"></div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="notice" id="status" hidden></div>
+    <div class="drop" id="drop">パソコンでは、ここに写真をドラッグして追加することもできます</div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>
+      <strong>まだ写真がありません</strong>
+      <span>右上の「＋ 写真を追加」から保存すると、ふたりとも同じ写真を見られます。</span>
+    </div>
+  </div>
+</main>
+</div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="写真の詳細">
+  <div class="panel">
+    <div class="big"><img id="bigImg" alt=""></div>
+    <div class="form">
+      <label>メモ（タイトル・説明）<textarea id="capInput" maxlength="500"></textarea></label>
+      <label>フォルダ<input type="text" id="folderInput" list="folderList" maxlength="40" placeholder="例：旅行、家族、仕事"></label>
+      <datalist id="folderList"></datalist>
+      <div class="meta" id="metaLine"></div>
+      <div class="confirm" id="confirmBox" hidden>
+        <span>この写真を削除しますか？ ふたりとも見られなくなり、元に戻せません。</span>
+        <button class="btn danger" id="confirmDel" type="button">削除する</button>
+        <button class="btn" id="cancelDel" type="button">やめる</button>
+      </div>
+      <div class="actions">
+        <button class="btn danger" id="delBtn" type="button">削除</button>
+        <div class="r">
+          <a class="btn" id="dlBtn" target="_blank" rel="noopener">元の写真を開く</a>
+          <button class="btn" id="closeBtn" type="button">閉じる</button>
+          <button class="btn primary" id="saveBtn" type="button">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ALL = "__all__", NONE = "__none__", BUCKET = "photos";
+  const cfg = window.APP_CONFIG || {};
+  let sb = null, me = null, myName = "";
+  let photos = [], filter = ALL, current = null, channel = null;
+  const urlCache = new Map(); // path -> {url, exp}
+
+  const show = (id) => { for (const v of ["vSetup", "vLogin", "vName", "vMain"]) $(v).hidden = v !== id; };
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 2600); }
+  function status(msg, warn) { const s = $("status"); if (!msg) { s.hidden = true; return; } s.textContent = msg; s.className = "notice" + (warn ? " warn" : ""); s.hidden = false; }
+  const fmtDate = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+
+  // ---------- 起動 ----------
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (!cfg.SUPABASE_URL || !cfg.SUPABASE_KEY || !window.supabase) { show("vSetup"); return; }
+  sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+
+  sb.auth.getSession().then(({ data }) => route(data.session));
+  sb.auth.onAuthStateChange((ev, session) => { if (ev === "SIGNED_OUT" || ev === "SIGNED_IN") setTimeout(() => route(session), 0); });
+
+  async function route(session) {
+    if (!session) { me = null; if (channel) { sb.removeChannel(channel); channel = null; } show("vLogin"); return; }
+    me = session.user;
+    myName = (me.user_metadata && me.user_metadata.name) || "";
+    if (!myName) { show("vName"); return; }
+    $("meName").textContent = myName + " でログイン中";
+    show("vMain");
+    if (!channel) { await load(); subscribe(); }
+  }
+
+  // ---------- ログイン ----------
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("loginErr").textContent = ""; $("loginBtn").disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+    $("loginBtn").disabled = false;
+    if (error) $("loginErr").textContent = "メールアドレスかパスワードが違います。";
+  });
+  $("nameForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("nameInput").value.trim(); if (!name) return;
+    const { data, error } = await sb.auth.updateUser({ data: { name } });
+    if (error) { toast("保存できませんでした"); return; }
+    route({ user: data.user });
+  });
+  $("renameBtn").onclick = () => { $("nameInput").value = myName; show("vName"); };
+  $("logoutBtn").onclick = () => sb.auth.signOut();
+
+  // ---------- 読み込み・同期 ----------
+  async function load() {
+    const { data, error } = await sb.from("photos").select("*").order("created_at", { ascending: false });
+    if (error) { status("写真を読み込めませんでした。通信状況を確認してください。", true); $("count").textContent = ""; return; }
+    photos = data || [];
+    await signUrls(photos.flatMap(p => [p.thumb_path || p.path]));
+    status(""); render();
+  }
+  function subscribe() {
+    channel = sb.channel("photos-changes")
+      .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, () => { clearTimeout(subscribe._t); subscribe._t = setTimeout(load, 400); })
+      .subscribe();
+  }
+  // アプリに戻ってきたときにも最新にする
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && me && myName) load(); });
+
+  async function signUrls(paths) {
+    const now = Date.now();
+    const need = [...new Set(paths.filter(Boolean))].filter(p => { const c = urlCache.get(p); return !c || c.exp < now + 5 * 60e3; });
+    if (!need.length) return;
+    const { data } = await sb.storage.from(BUCKET).createSignedUrls(need, 3600);
+    for (const r of data || []) if (r.signedUrl) urlCache.set(r.path, { url: r.signedUrl, exp: now + 3600e3 });
+  }
+  const urlOf = (p) => (urlCache.get(p) || {}).url || "";
+
+  // ---------- 表示 ----------
+  function folders() {
+    const m = new Map();
+    for (const p of photos) { const f = (p.folder || "").trim(); if (f) m.set(f, (m.get(f) || 0) + 1); }
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "ja"));
+  }
+  function renderChips() {
+    const box = $("chips"); box.textContent = "";
+    const fs = folders(), none = photos.filter(p => !(p.folder || "").trim()).length;
+    const items = [[ALL, "すべて", photos.length], ...fs.map(([f, n]) => [f, f, n])];
+    if (fs.length && none) items.push([NONE, "未分類", none]);
+    if (filter !== ALL && !items.some(i => i[0] === filter)) filter = ALL;
+    for (const [key, label, n] of items) {
+      const b = document.createElement("button"); b.className = "chip"; b.type = "button";
+      b.setAttribute("aria-pressed", String(filter === key)); b.textContent = label;
+      const s = document.createElement("span"); s.className = "n"; s.textContent = n; b.appendChild(s);
+      b.onclick = () => { filter = key; render(); };
+      box.appendChild(b);
+    }
+    const dl = $("folderList"); dl.textContent = "";
+    for (const [f] of fs) { const o = document.createElement("option"); o.value = f; dl.appendChild(o); }
+  }
+  function render() {
+    renderChips();
+    $("count").textContent = `${photos.length} 枚の写真`;
+    const list = photos.filter(p => filter === ALL ? true : filter === NONE ? !(p.folder || "").trim() : (p.folder || "").trim() === filter);
+    const grid = $("grid"); grid.textContent = "";
+    $("empty").hidden = photos.length > 0;
+    for (const p of list) {
+      const t = document.createElement("button"); t.className = "tile"; t.type = "button";
+      const ph = document.createElement("div"); ph.className = "ph";
+      const u = urlOf(p.thumb_path || p.path);
+      if (u) { const img = document.createElement("img"); img.loading = "lazy"; img.alt = p.caption || "写真"; img.src = u; img.onerror = () => { ph.textContent = "表示できません"; }; ph.appendChild(img); }
+      else ph.textContent = "読み込み中";
+      const cap = document.createElement("div"); cap.className = "cap";
+      const b = document.createElement("b"); b.textContent = p.caption || "（メモなし）";
+      const s = document.createElement("span"); s.textContent = [p.folder, fmtDate(p.created_at)].filter(Boolean).join(" ・ ");
+      cap.append(b, s); t.append(ph, cap);
+      t.onclick = () => openSheet(p.id);
+      grid.appendChild(t);
+    }
+    if (current && !$("sheet").hidden) {
+      const p = photos.find(x => x.id === current);
+      if (!p) { closeSheet(); toast("この写真は削除されました"); } else fillMeta(p);
+    }
+  }
+  function fillMeta(p) {
+    const parts = [`追加：${p.added_name || "だれか"}（${fmtDate(p.created_at)}）`];
+    if (p.updated_at && p.updated_name && new Date(p.updated_at) - new Date(p.created_at) > 2000) parts.push(`最終編集：${p.updated_name}（${fmtDate(p.updated_at)}）`);
+    $("metaLine").textContent = parts.join("　");
+  }
+  async function openSheet(id) {
+    const p = photos.find(x => x.id === id); if (!p) return;
+    current = id;
+    $("bigImg").src = urlOf(p.thumb_path || p.path);
+    $("bigImg").alt = p.caption || "写真";
+    $("capInput").value = p.caption || ""; $("folderInput").value = p.folder || "";
+    fillMeta(p); $("confirmBox").hidden = true; $("dlBtn").removeAttribute("href");
+    $("sheet").hidden = false;
+    await signUrls([p.path]);
+    if (current === id) { $("bigImg").src = urlOf(p.path); $("dlBtn").href = urlOf(p.path); }
+  }
+  function closeSheet() { $("sheet").hidden = true; current = null; $("bigImg").src = ""; }
+  $("closeBtn").onclick = closeSheet;
+  $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+
+  // ---------- 編集・削除 ----------
+  $("saveBtn").onclick = async () => {
+    if (!current) return;
+    $("saveBtn").disabled = true;
+    const { error } = await sb.from("photos").update({
+      caption: $("capInput").value.trim(), folder: $("folderInput").value.trim(),
+      updated_name: myName, updated_at: new Date().toISOString()
+    }).eq("id", current);
+    $("saveBtn").disabled = false;
+    if (error) { toast("保存できませんでした。もう一度お試しください"); return; }
+    toast("保存しました"); closeSheet(); load();
+  };
+  $("delBtn").onclick = () => { $("confirmBox").hidden = false; };
+  $("cancelDel").onclick = () => { $("confirmBox").hidden = true; };
+  $("confirmDel").onclick = async () => {
+    const p = photos.find(x => x.id === current); if (!p) return;
+    $("confirmDel").disabled = true;
+    const { error } = await sb.from("photos").delete().eq("id", p.id);
+    if (!error) await sb.storage.from(BUCKET).remove([p.path, p.thumb_path].filter(Boolean));
+    $("confirmDel").disabled = false;
+    if (error) { toast("削除できませんでした"); return; }
+    toast("削除しました"); closeSheet(); load();
+  };
+
+  // ---------- 追加 ----------
+  async function resize(file, max, quality) {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    return await new Promise(r => c.toBlob(r, "image/jpeg", quality));
+  }
+  async function uploadFiles(fileList) {
+    const files = [...fileList].filter(f => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    if (!files.length) return;
+    $("addBtn").disabled = true;
+    const folder = (filter !== ALL && filter !== NONE) ? filter : "";
+    let done = 0, failed = 0;
+    for (const f of files) {
+      status(`保存中… ${done + failed + 1} / ${files.length} 枚目（アプリを閉じずにお待ちください）`);
+      try {
+        let full, thumb;
+        try { full = await resize(f, 2400, 0.86); thumb = await resize(f, 600, 0.8); } catch (e) { full = f; thumb = null; }
+        if (!full) full = f;
+        const key = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)}`;
+        const path = key + ".jpg", tpath = thumb ? key + "_s.jpg" : null;
+        const up = await sb.storage.from(BUCKET).upload(path, full, { contentType: full.type || "image/jpeg" });
+        if (up.error) throw up.error;
+        if (thumb) { const ut = await sb.storage.from(BUCKET).upload(tpath, thumb, { contentType: "image/jpeg" }); if (ut.error) thumb = null; }
+        const { error } = await sb.from("photos").insert({ path, thumb_path: thumb ? tpath : null, folder, added_name: myName, updated_name: myName });
+        if (error) throw error;
+        done++;
+      } catch (e) {
+        failed++;
+        if (String(e && e.message).match(/exceeded|quota|size/i)) { toast("保存容量がいっぱいか、写真が大きすぎます"); }
+      }
+    }
+    status(failed ? `${done} 枚保存しました（${failed} 枚は保存できませんでした）` : "", !!failed);
+    if (done) toast(`${done} 枚保存しました`);
+    $("addBtn").disabled = false; $("fileInput").value = "";
+    load();
+  }
+  $("addBtn").onclick = () => $("fileInput").click();
+  $("fileInput").onchange = (e) => uploadFiles(e.target.files);
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  document.addEventListener("dragleave", (e) => { if (e.target === drop) drop.classList.remove("over"); });
+  document.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); if (me && e.dataTransfer && e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files); });
+  if (!window.matchMedia("(pointer: fine)").matches) drop.hidden = true;
+})();
+</script>
+</body>
+</html>
