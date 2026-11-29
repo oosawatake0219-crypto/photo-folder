@@ -1,5 +1,5 @@
 // アプリの画面部分だけをスマホに保存して、起動を速くします（写真データは毎回サーバーから取得）。
-const CACHE = "photo-folder-v1";
+const CACHE = "photo-folder-v2";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-180.png"];
 
 self.addEventListener("install", (e) => {

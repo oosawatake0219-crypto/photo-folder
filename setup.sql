@@ -16,6 +16,7 @@ create table if not exists public.photos (
 );
 
 -- 2) ログインした人（＝ふたり）だけが見る・追加・編集・削除できるようにする
+grant select, insert, update, delete on public.photos to authenticated;
 alter table public.photos enable row level security;
 drop policy if exists "members can do everything" on public.photos;
 create policy "members can do everything" on public.photos
