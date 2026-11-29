@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@700&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@700;900&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <style>
 /* 画面の見た目。確定デザイン画像（assets/）を背景に敷き、その上に実データの文字・写真・ボタンを重ねる。
    --u = 背景画像1px ぶんの長さ。画面幅（最大480px）に合わせて全体が拡大縮小する。 */
@@ -242,51 +242,133 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 #sPhoto .dframe { margin-inline: calc(var(--u) * 4); min-height: calc(var(--u) * 580); }
 #sPhoto .dphoto { flex: 1; display: grid; place-items: center; }
 #sPhoto .dphoto img { max-height: min(calc(var(--u) * 500), max(140px, calc(100svh - var(--u) * 170))); }
-.scr .plaque { font-size: calc(var(--u) * 19); letter-spacing: .035em; }
-#sPhotos .plaque, #sAlbums .plaque, #sFavs .plaque, #sAlbum .plaque { border-radius: 32% 32% 26% 26% / 48% 48% 42% 42%; }
-#sPhotos .plaque::before, #sAlbums .plaque::before, #sFavs .plaque::before, #sAlbum .plaque::before { content: ''; position: absolute; inset: 7px; border: 1px solid #d8b66b; border-radius: inherit; pointer-events: none; }
-#sAdd .plaque { border-radius: 30% 30% 22% 22% / 38% 38% 28% 28%; box-shadow: inset 0 0 0 2px #bc8357, inset 0 0 0 5px #f9dfd7, inset 0 0 0 6px #d8ad78, 0 4px 12px #643a2450; }
-#sNew .plaque { border-radius: 24% 24% 18% 18% / 38% 38% 30% 30%; }
-#sNew .sec { font-size: clamp(15px, calc(var(--u) * 16), 20px); letter-spacing: .025em; }
-#sNew .sec svg { width: 18px; height: 18px; flex: 0 0 18px; }
-#newName { width: calc(100% - 26px); align-self: flex-end; }
 
 /* Book windows follow the tapered openings in home.webp. */
 .win.l, .win.r { transform: none; border-radius: 0; }
 .win.l { left: 18.9%; top: 21.2%; width: 27.2%; height: 16.9%; clip-path: polygon(0 15%, 10% 4%, 84% 0, 93% 9%, 100% 91%, 94% 97%, 13% 100%, 9% 94%); }
 .win.r { left: 59.2%; top: 22.1%; width: 27.2%; height: 16.7%; clip-path: polygon(8% 0, 91% 9%, 100% 17%, 94% 89%, 84% 100%, 7% 93%, 0 85%); }
 .win.l img, .win.r img { position: absolute; inset: 0; }
-/* Bring the visible content closer to its heading without clipping navigation. */
-#sPhotos, #sAlbums, #sFavs, #sAlbum { --content-lift: 60; --title-lift: 13; }
-#sAdd, #sNew, #sSettings { --content-lift: 42; --title-lift: 42; }
-.scr .plaque { top: calc(var(--u) * (var(--y) - var(--title-lift, 0)) + var(--header-offset)); }
-.scr .stage > .card { margin-top: calc(var(--u) * (var(--cy) - var(--content-lift, 0)) + var(--header-offset)); }
-#sAlbums .shelf { margin-top: calc(var(--u) * (225 - var(--content-lift)) + var(--header-offset)); }
+/* ---------- 新しい画面（背景イラスト・飾り枠・文字・ボタン・写真を分けて重ねる） ----------
+   座標は見本画像（幅708px）の位置。--u = 見本1pxぶんの長さ。 */
+.pg { --u: calc(var(--W) / 708); position: relative; min-height: 100vh; min-height: 100svh; background: var(--bgc); }
+/* 画面が絵より広いときの左右：同じ絵をぼかして敷く */
+.pg { isolation: isolate; }
+.pg::before { content: ""; position: fixed; inset: -20px; z-index: -1; background: var(--scene) center top / cover, var(--bgc); filter: blur(14px) brightness(.85); }
+/* 縦画面では「作成する」まで1画面に収まるよう縮める。横画面など低すぎるときは縮めすぎず、スクロールで操作する */
+.pg.fit { --u: max(calc(var(--W) / 708 * .7), min(calc(var(--W) / 708), calc((100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 6px) / var(--fh)))); }
+@supports (height: 100dvh) { .pg.fit { --u: max(calc(var(--W) / 708 * .7), min(calc(var(--W) / 708), calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 6px) / var(--fh)))); } }
+.pg .stg { position: relative; display: flow-root; width: calc(var(--u) * 708); margin: 0 auto; min-height: 100vh; min-height: 100svh;
+  padding-bottom: calc(var(--u) * 40 + env(safe-area-inset-bottom, 0px)); background: var(--scene) no-repeat center top / 100% auto; }
+.pg.fit .stg { min-height: max(100vh, calc(var(--u) * var(--fh))); min-height: max(100svh, calc(var(--u) * var(--fh))); }
+.pg .ab { position: absolute; left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y)); width: calc(var(--u) * var(--w)); height: calc(var(--u) * var(--h)); margin: 0; }
+.back2 { z-index: 5; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; color: #3b2415;
+  background: linear-gradient(#fffaf0, #f2e2c2); border-radius: calc(var(--u) * 26) / 50%;
+  box-shadow: inset 0 0 0 calc(var(--u) * 2.5) #e6d2a4, inset 0 0 0 calc(var(--u) * 5) #fffaf0, 0 calc(var(--u) * 4) calc(var(--u) * 8) rgba(50,30,10,.35); }
+.back2 svg { width: calc(var(--u) * 46); height: calc(var(--u) * 46); }
+.back2:active { transform: translateY(1px); filter: brightness(.96); }
+.ttl { display: grid; place-items: center; text-align: center; font: 900 calc(var(--u) * var(--fs, 50))/1 var(--serif); color: #4b2a1a; letter-spacing: .05em; white-space: nowrap; pointer-events: none; }
+.ttl span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 .1em; }
+.lbl { display: flex; align-items: center; gap: calc(var(--u) * 16); font: 900 calc(var(--u) * 38)/1 var(--serif); color: #4b2a1a; letter-spacing: 0; white-space: nowrap; }
+.lbl svg { width: calc(var(--u) * 52); height: calc(var(--u) * 52); flex: none; }
+/* 枠：見本から切り出した飾り枠を 9 スライスで伸ばす（中身の写真や文字は含まない） */
+.fcard { position: relative; margin: calc(var(--u) * var(--y)) calc(var(--u) * var(--fr)) 0 calc(var(--u) * var(--fx)); min-height: calc(var(--u) * var(--h));
+  border-style: solid; border-width: calc(var(--u) * var(--t)) calc(var(--u) * var(--s)) calc(var(--u) * var(--b)); border-image: var(--frame) 16 28 100 fill / auto stretch; background: #f9efda; background-clip: padding-box; }
+#sPhotos .fcard { border-image: var(--frame) 16 28 100 fill / calc(var(--u) * 16) calc(var(--u) * 28) calc(var(--u) * 100) stretch; }
+#sFavs .fcard { border-image: var(--frame) 112 30 100 fill / calc(var(--u) * 112) calc(var(--u) * 30) calc(var(--u) * 100) stretch; }
+#sAlbum .fcard { border-image: var(--frame) 48 28 115 fill / calc(var(--u) * 48) calc(var(--u) * 28) calc(var(--u) * 115) stretch; }
+#sPhotos .fcard { padding: calc(var(--u) * 4) calc(var(--u) * 14) calc(var(--u) * 10); }
+#sFavs .fcard { padding: calc(var(--u) * 30) calc(var(--u) * 16) calc(var(--u) * 10); }
+#sAlbum .fcard { padding: calc(var(--u) * 5) calc(var(--u) * 12) calc(var(--u) * 10); }
+/* 絞り込み（すべて＝緑の札、ほか＝クリームの札） */
+.pg .chips { margin: 0 calc(var(--u) * -6) calc(var(--u) * 38); padding: 2px calc(var(--u) * 6) calc(var(--u) * 6); gap: calc(var(--u) * 18); }
+.pg .chip { min-width: calc(var(--u) * 200); height: calc(var(--u) * 76); padding: 0 calc(var(--u) * 30); font: 700 calc(var(--u) * 33)/1 var(--serif); color: #4b2a1a; border-radius: 999px;
+  background: linear-gradient(#fffaf0, #f4e8cf); box-shadow: inset 0 0 0 calc(var(--u) * 2) #e1cfa5, 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(80,60,20,.15); display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u) * 12); max-width: none; }
+.pg .chip[aria-pressed="true"] { color: #fffbea; background: linear-gradient(#9aa673, #76844c); box-shadow: inset 0 0 0 calc(var(--u) * 2) #b9c38f, 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(60,70,20,.25); }
+.pg .chip .n { font-size: calc(var(--u) * 24); }
+.pg .chip::before { content: ""; width: calc(var(--u) * 34); height: calc(var(--u) * 34); flex: none; background: currentColor;
+  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.pg .chip { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M3 12V4h8l10 10-8 8z'/%3E%3Ccircle cx='7.5' cy='8' r='1.5'/%3E%3C/svg%3E"); }
+.pg .chip[data-k="all"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Crect x='3' y='4' width='18' height='16' rx='1.5'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 17l-5-5-9 8'/%3E%3C/svg%3E"); }
+/* 写真の並び：一覧はポラロイド、お気に入り・アルバムは白縁 */
+.pg .grid { gap: calc(var(--u) * 40) calc(var(--u) * 40); padding: 0 calc(var(--u) * 6); }
+.pg .tile { padding: calc(var(--u) * 10); border-radius: 3px; box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 12) rgba(60,40,20,.28); }
+.pg .polar-grid .tile { padding: calc(var(--u) * 12) calc(var(--u) * 12) calc(var(--u) * 34); }
+.pg .photo-grid .tile .ph { aspect-ratio: 4 / 3; }
+.pg .photo-grid .tile { border-radius: calc(var(--u) * 6); }
+/* お気に入り・アルバムの空表示 */
+.pg .empty { padding: calc(var(--u) * 60) calc(var(--u) * 20); }
+/* アルバム詳細の表紙（貝の飾り付きの本） */
+.acover { position: relative; width: calc(var(--u) * 614); aspect-ratio: 614 / 367; margin: 0 auto calc(var(--u) * 16); background: url(assets/part-album-cover.webp) 0 0 / 100% 100%; }
+.acover .cv { position: absolute; left: 15.6%; top: 9.5%; width: 80.6%; height: 77.5%; overflow: hidden; display: grid; place-items: center; background: linear-gradient(#f2e6cc, #e7d6b2); color: #a08562; font: 700 calc(var(--u) * 30) var(--serif); border-radius: 2px; }
+.acover .cv img { width: 100%; height: 100%; object-fit: cover; }
+.acover .cv:has(img) { box-shadow: 0 0 0 calc(var(--u) * 3) #d8b464, 0 calc(var(--u) * 2) calc(var(--u) * 6) rgba(80,60,20,.3); }
+.pg .count { font-size: calc(var(--u) * 26); margin: 0 0 calc(var(--u) * 12); }
+.pg .rowbtns { gap: calc(var(--u) * 20); margin-bottom: calc(var(--u) * 34); }
+/* 本棚：棚1段の絵をくり返し、本の絵の窓に表紙写真、名札に名前 */
+.shelf2 { position: relative; margin: calc(var(--u) * 462) 0 0 calc(var(--u) * 30); width: calc(var(--u) * 675); min-height: calc(var(--u) * 858); }
+.shelf2 .row { position: relative; height: calc(var(--u) * 446); }
+.shelf2 .row:first-child { height: calc(var(--u) * 412); }
+.shelf2 .row:nth-child(n+3) { background: url(assets/part-shelf-row.webp) 0 0 / 100% 100%; }
+.book2 { all: unset; box-sizing: border-box; cursor: pointer; position: absolute; top: calc(var(--u) * 48); width: calc(var(--u) * 285); height: calc(var(--u) * var(--bh, 345)); background: var(--img) 0 0 / 100% 100%; filter: drop-shadow(0 calc(var(--u) * 4) calc(var(--u) * 6) rgba(30,15,30,.35)); }
+.book2.r { left: calc(var(--u) * 345); width: calc(var(--u) * 277); }
+.book2.l { left: calc(var(--u) * 15); }
+.book2:focus-visible { outline: 3px solid #fff; }
+.book2 .bw { position: absolute; left: 28.8%; top: 13%; width: 61.4%; height: 56.8%; overflow: hidden; border-radius: 50% 50% 6% 6% / 30% 30% 4% 4%;
+  box-shadow: 0 0 0 calc(var(--u) * 3) #d9b25a, 0 0 0 calc(var(--u) * 6) rgba(80,50,10,.35); background: linear-gradient(#f4ead2, #e6d5b2); display: grid; place-items: center; }
+.book2 .bw img { width: 100%; height: 100%; object-fit: cover; }
+.book2 .bw .none { color: #a08562; font: 700 calc(var(--u) * 24) var(--serif); }
+.book2 .nm { position: absolute; left: 33%; top: 72.4%; width: 52%; height: 13.6%; display: grid; place-items: center;
+  font: 900 calc(var(--u) * 32)/1 var(--serif); color: #4b2a1a; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 .3em; }
+.book2 .ct { position: absolute; left: 29.8%; width: 58.3%; top: 89.5%; text-align: center; font: 500 calc(var(--u) * 21)/1 var(--round); color: #fff6de; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.shelf2 .empty { position: absolute; left: 0; right: 0; top: calc(var(--u) * 120); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); font-size: calc(var(--u) * 28); }
+.shelf2 .empty b { color: #fff; font-size: calc(var(--u) * 36); }
+/* 立体的なボタン（ピンク・オレンジ・クリーム） */
+.pill { border: 0; cursor: pointer; display: grid; place-items: center; border-radius: 999px; color: #fff9ef; font: 900 calc(var(--u) * var(--pfs, 46))/1 var(--serif); letter-spacing: .06em; position: relative; white-space: nowrap; }
+.pill span { display: inline-flex; align-items: center; gap: .6em; }
+.pill.ab span::before, .pill.ab span::after { content: "✦"; font-size: .55em; color: #fde9c6; }
+.pill.pink { background: linear-gradient(#e47e8c, #c9566a 60%, #b8495d); box-shadow: inset 0 0 0 calc(var(--u) * 4) #f2c77a, inset 0 0 0 calc(var(--u) * 7) #a83f52, inset 0 calc(var(--u) * 10) calc(var(--u) * 14) rgba(255,255,255,.25), 0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(120,40,50,.35); }
+.pill.orange { background: linear-gradient(#ef9c4e, #d4762a 60%, #bf6420); box-shadow: inset 0 0 0 calc(var(--u) * 4) #f5cf86, inset 0 0 0 calc(var(--u) * 7) #a8561a, inset 0 calc(var(--u) * 10) calc(var(--u) * 14) rgba(255,255,255,.22), 0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(110,50,10,.35); }
+.pill.cream { color: #4b2a1a; background: linear-gradient(#fffaf0, #f1e1bf); box-shadow: inset 0 0 0 calc(var(--u) * 3) #d9b56a, 0 calc(var(--u) * 4) calc(var(--u) * 8) rgba(80,60,20,.25); }
+.pill.sm { --pfs: 30; padding: calc(var(--u) * 18) calc(var(--u) * 32); }
+.pill:active { transform: translateY(1px); filter: brightness(.95); }
+.pill[disabled] { filter: saturate(.55) brightness(1.05); opacity: .85; cursor: default; }
+/* 写真追加 */
+#sAdd .picker { border: 0; padding: calc(var(--u) * 14); border-radius: calc(var(--u) * 24); background: rgba(246,222,222,.75); box-shadow: inset 0 0 0 calc(var(--u) * 2) #efc9cc, 0 calc(var(--u) * 2) calc(var(--u) * 6) rgba(160,80,90,.12); min-height: 0; display: block; overflow: hidden; }
+#sAdd .picker .ph0 { height: 100%; display: grid; place-items: center; align-content: center; gap: calc(var(--u) * 14); color: #b9495d; font: 700 calc(var(--u) * 34)/1.3 var(--serif); padding: 0; }
+#sAdd .picker .ph0 svg { width: calc(var(--u) * 80); height: calc(var(--u) * 80); }
+#sAdd .pgrid { display: flex; gap: calc(var(--u) * 14); height: 100%; overflow-x: auto; scrollbar-width: none; }
+#sAdd .pgrid::-webkit-scrollbar { display: none; }
+#sAdd .pv { flex: 0 0 calc(var(--u) * 196); height: 100%; aspect-ratio: auto; border-radius: calc(var(--u) * 18); }
+#sAdd .pmore { flex: 0 0 calc(var(--u) * 150); display: grid; place-items: center; font-size: calc(var(--u) * 26); }
+#sAdd .pv .x { width: calc(var(--u) * 48); height: calc(var(--u) * 48); font-size: calc(var(--u) * 30); }
+#sAdd .pv .st { min-width: calc(var(--u) * 40); height: calc(var(--u) * 40); font-size: calc(var(--u) * 24); }
+.sel { font: 700 calc(var(--u) * 36)/1 var(--serif); color: #4b2a1a; border: 0; border-radius: calc(var(--u) * 16); padding: 0 calc(var(--u) * 70) 0 calc(var(--u) * 24); appearance: none; -webkit-appearance: none;
+  background: #fffaf0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%234b2a1a'/%3E%3C/svg%3E") no-repeat right calc(var(--u) * 26) center / calc(var(--u) * 26) auto;
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) #dccaa4, 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(80,60,20,.1); }
+.progbox { background: rgba(255,250,240,.94); border-radius: calc(var(--u) * 16); padding: calc(var(--u) * 12) calc(var(--u) * 18); font-size: calc(var(--u) * 24); color: #6b4a33; height: auto !important; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+/* アルバム作成 */
+.txt { font: 500 calc(var(--u) * 32)/1 var(--round); color: #4b2a1a; border: 0; border-radius: calc(var(--u) * 16); padding: 0 calc(var(--u) * 22); background: rgba(255,252,245,.85); box-shadow: inset 0 0 0 calc(var(--u) * 2) #d9cba9, inset 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(120,90,40,.1); }
+@media (max-width: 480px) { .txt, .sel { font-size: max(16px, calc(var(--u) * 32)); } } /* iPhone の自動拡大を防ぐ */
+.cbook2 { background: url(assets/part-create-book.webp) 0 0 / 100% 100%; }
+.cbook2 .bw { position: absolute; left: 28.1%; top: 17.9%; width: 57.5%; height: 54.1%; overflow: hidden; display: grid; place-items: center; text-align: center; color: #a3865c; font: 700 calc(var(--u) * 26)/1.4 var(--serif); white-space: pre-line; border-radius: calc(var(--u) * 6); }
+.cbook2 .bw img { width: 100%; height: 100%; object-fit: cover; }
+.cbook2 .bw:has(img) { box-shadow: 0 0 0 calc(var(--u) * 3) #d8b464; }
+.circ2 { border: 0; padding: 0; cursor: pointer; border-radius: 50%; display: grid; place-items: center; color: #4b2a1a; background: radial-gradient(circle at 50% 35%, #fffdf6, #f1e4c8); box-shadow: inset 0 0 0 calc(var(--u) * 2.5) #d8c193, 0 calc(var(--u) * 3) calc(var(--u) * 6) rgba(80,50,20,.25); }
+.circ2 svg { width: 45%; height: 45%; }
+.strip2 { display: flex; gap: calc(var(--u) * 12); overflow-x: auto; overflow-y: hidden; align-items: center; scrollbar-width: none; padding: 0 2px; }
+.strip2::-webkit-scrollbar { display: none; }
+.strip2 button { flex: 0 0 calc(var(--u) * 76); height: calc(var(--u) * 76); border: 0; padding: 0; border-radius: calc(var(--u) * 12); overflow: hidden; cursor: pointer; background: #f4ead4; box-shadow: inset 0 0 0 calc(var(--u) * 2) #dcc9a0; font: 700 calc(var(--u) * 22)/1 var(--serif); color: #8a6a52; }
+.strip2 button[aria-pressed="true"] { box-shadow: 0 0 0 calc(var(--u) * 5) #d4762a; }
+.strip2 img { width: 100%; height: 100%; object-fit: cover; }
+#sNew .err { font-size: calc(var(--u) * 26); text-align: center; min-height: 0; }
+/* 設定 */
+.srow2 { border: 0; cursor: pointer; display: flex; align-items: center; gap: calc(var(--u) * 34); padding: 0 calc(var(--u) * 30) 0 calc(var(--u) * 40); border-radius: calc(var(--u) * 24);
+  background: linear-gradient(#fffcf4, #fbf3e2); box-shadow: inset 0 0 0 calc(var(--u) * 2) #ddcba4, 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(80,60,20,.1); font: 900 calc(var(--u) * 40)/1 var(--serif); color: #4b2a1a; letter-spacing: 0; text-align: left; }
+.srow2 svg { width: calc(var(--u) * 62); height: calc(var(--u) * 62); flex: none; }
+.srow2 .chev { margin-left: auto; width: calc(var(--u) * 40); height: calc(var(--u) * 40); }
+.srow2:active { filter: brightness(.96); }
+.meline { text-align: center; font-size: calc(var(--u) * 24); color: #8a6a52; display: grid; place-items: center; }
 
-/* Fixed labels already appear in the approved backdrop. Keep semantic headings. */
-#sPhotos .plaque, #sAlbums .plaque, #sFavs .plaque, #sAdd .plaque, #sSettings .plaque, #sNew:not(.editing-album) .plaque { clip-path: inset(50%); pointer-events: none; }
-/* Replace only the printed lettering when the heading depends on the album. */
-#sAlbum .plaque, #sNew.editing-album .plaque { background: none; box-shadow: none; border-radius: 0; pointer-events: none; }
-#sAlbum .plaque::before { display: none; }
-#sAlbum .plaque span, #sNew.editing-album .plaque span { padding: 0 .35em; background: #f9eed7; }
-#sAlbum .plaque { --title-lift: 0; }
-#sNew.editing-album .plaque { --title-lift: 0; }
-#sNew .stage > .card { --content-lift: 0; margin-top: calc(var(--u) * 233 + var(--header-offset)); padding-top: calc(var(--u) * 19) !important; }
-#sAdd .stage > .card { --content-lift: 0; margin-top: calc(var(--u) * 247 + var(--header-offset)); padding-top: calc(var(--u) * 14) !important; }
-#sSettings .stage > .card { --content-lift: 0; margin-top: calc(var(--u) * 285 + var(--header-offset)); padding-top: calc(var(--u) * 14) !important; }
-#sAlbums .shelf { min-height: calc(var(--u) * 500); }
-
-/* Fit the creation form in the available screen, keeping scrolling for the keyboard and short landscape screens. */
-#sNew { --new-content-top: calc(var(--u) * 233 + var(--header-offset)); }
-#sNew .stage { padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
-#sNew .stage > .card { min-height: 0; padding: 12px 12px 10px !important; }
-#sNew .sec { margin-top: 7px !important; }
-#sNew #newName { padding-block: 7px; }
-#sNew .cbook { margin-top: 2px; width: min(52%, 158px, max(72px, calc((100svh - var(--new-content-top) - 230px - env(safe-area-inset-bottom, 0px)) * .72))); }
-#sNew .strip { padding-block: 12px 4px; }
-#sNew .strip button { width: 42px; height: 42px; }
-#sNew #newErr:empty { display: none; }
-#sNew #newGo { padding-block: 8px; min-height: 44px; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -339,57 +421,54 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
   </div>
 </section>
 
-<!-- 写真一覧（森のツリーハウス） -->
-<section id="sPhotos" class="view scr" hidden style="--pw:377;--bgc:#637441;--bgimg:url(assets/bg-photos.webp)">
-  <div class="stage" style="--cx:18;--cr:17;--cy:225;--ch:515">
-    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-    <h2 class="plaque" style="--x:104;--y:82;--w:172;--h:52"><span>写真一覧</span></h2>
-    <div class="card">
+<!-- 写真一覧（森のツリーハウス）：背景イラスト＋枠（9スライス）＋実際の文字・ボタン・写真 -->
+<section id="sPhotos" class="view pg" hidden style="--bgc:#4f6232;--scene:url(assets/scene-photos.webp)">
+  <div class="stg">
+    <button class="back2 ab" style="--x:12;--y:117;--w:93;--h:63" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="ttl ab" style="--x:240;--y:188;--w:232;--h:62;--fs:50">写真一覧</h2>
+    <div class="fcard" style="--y:450;--fx:8;--fr:10;--t:16;--b:100;--s:28;--h:1040;--frame:url(assets/frame-photos.webp)">
       <div class="banner" id="dbBanner1" hidden></div>
       <div class="chips" id="chips" role="toolbar" aria-label="絞り込み"></div>
-      <div class="grid" id="gPhotos"></div>
+      <div class="grid polar-grid" id="gPhotos"></div>
       <div class="empty" id="ePhotos" hidden><b>まだ写真がありません</b><span>ホーム右下のカメラのボタンから追加できます。</span></div>
     </div>
   </div>
 </section>
 
-<!-- アルバム一覧（宮殿の図書室） -->
-<section id="sAlbums" class="view scr" hidden style="--pw:376;--bgc:#997c75;--bgimg:url(assets/bg-albums.webp)">
-  <div class="stage">
-    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-    <h2 class="plaque" style="--x:102;--y:82;--w:170;--h:50"><span>アルバム</span></h2>
-    <div class="shelf" id="shelf"></div>
-    <div style="height:calc(var(--u) * 100)"></div>
+<!-- アルバム一覧（宮殿の図書室）：棚1段の絵をくり返し、本の絵に実際の表紙写真と名前を重ねる -->
+<section id="sAlbums" class="view pg" hidden style="--bgc:#6f5a63;--scene:url(assets/scene-albums.webp)">
+  <div class="stg">
+    <button class="back2 ab" style="--x:8;--y:120;--w:97;--h:60" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="ttl ab" style="--x:240;--y:188;--w:226;--h:62;--fs:50">アルバム</h2>
+    <div class="shelf2" id="shelf"></div>
   </div>
 </section>
 
 <!-- お気に入り（ランタンの街） -->
-<section id="sFavs" class="view scr" hidden style="--pw:379;--bgc:#9e656e;--bgimg:url(assets/bg-favs.webp)">
-  <div class="stage" style="--cx:15;--cr:12;--cy:222;--ch:523">
-    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-    <h2 class="plaque" style="--x:92;--y:78;--w:190;--h:54"><span>お気に入り</span></h2>
-    <div class="card">
-      <div class="ribbon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></div>
-      <div class="flour" aria-hidden="true">❦</div>
-      <div class="grid" id="gFavs"></div>
+<section id="sFavs" class="view pg" hidden style="--bgc:#7c4a55;--scene:url(assets/scene-favs.webp)">
+  <div class="stg">
+    <button class="back2 ab" style="--x:8;--y:120;--w:97;--h:60" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="ttl ab" style="--x:226;--y:188;--w:290;--h:62;--fs:50">お気に入り</h2>
+    <div class="fcard" style="--y:442;--fx:8;--fr:10;--t:112;--b:100;--s:30;--h:998;--frame:url(assets/frame-favs.webp)">
+      <div class="grid photo-grid" id="gFavs"></div>
       <div class="empty" id="eFavs" hidden><b>お気に入りはまだありません</b><span>写真を開いて右上の ♡ を押すと、ここに集まります。お気に入りはあなただけに表示されます。</span></div>
     </div>
   </div>
 </section>
 
 <!-- アルバム詳細（海底の宮殿） -->
-<section id="sAlbum" class="view scr" hidden style="--pw:373;--bgc:#96c4c9;--bgimg:url(assets/bg-album.webp)">
-  <div class="stage" style="--cx:14;--cr:14;--cy:222;--ch:460">
-    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-    <h2 class="plaque" style="--x:90;--y:80;--w:190;--h:54"><span id="albTitle">アルバム</span></h2>
-    <div class="card">
-      <div class="coverbig"><div class="cv" id="albCover"></div></div>
+<section id="sAlbum" class="view pg" hidden style="--bgc:#7fb3b8;--scene:url(assets/scene-album.webp)">
+  <div class="stg">
+    <button class="back2 ab" style="--x:8;--y:120;--w:97;--h:60" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="ttl ab" style="--x:180;--y:188;--w:350;--h:62;--fs:50"><span id="albTitle">アルバム</span></h2>
+    <div class="fcard" style="--y:442;--fx:8;--fr:10;--t:48;--b:115;--s:28;--h:1020;--frame:url(assets/frame-album.webp)">
+      <div class="acover"><div class="cv" id="albCover"></div></div>
       <div class="count" id="albCount"></div>
       <div class="rowbtns">
-        <button class="btn" id="albAdd" type="button">＋ 写真を追加</button>
-        <button class="btn plain" id="albEdit" type="button">名前・表紙</button>
+        <button class="pill pink sm" id="albAdd" type="button">＋ 写真を追加</button>
+        <button class="pill cream sm" id="albEdit" type="button">名前・表紙</button>
       </div>
-      <div class="grid" id="gAlbum"></div>
+      <div class="grid photo-grid" id="gAlbum"></div>
       <div class="empty" id="eAlbum" hidden><b>このアルバムはまだ空です</b><span>「＋ 写真を追加」から入れられます。</span></div>
     </div>
   </div>
@@ -409,62 +488,48 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
   </div>
 </section>
 
-<!-- 写真追加（お菓子工房） -->
-<section id="sAdd" class="view scr" hidden style="--pw:373;--bgc:#e39690;--bgimg:url(assets/bg-add.webp)">
-  <div class="stage" style="--cx:20;--cr:14;--cy:200;--ch:520">
-    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-    <h2 class="plaque" style="--x:72;--y:176;--w:230;--h:70"><span>写真追加</span></h2>
-    <div class="card" style="padding-top:calc(var(--u) * 60)">
-      <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>写真を選ぶ</div>
-      <input type="file" id="fileInput" accept="image/*" multiple hidden>
-      <button class="picker" id="picker" type="button"></button>
-      <div class="destrow"><span class="lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>保存先</span>
-        <select class="inp" id="destSel" aria-label="保存先"></select></div>
-      <button class="btn wide" id="addGo" type="button" disabled>写真を選んでください</button>
-      <div id="addProg" hidden><div class="prog"><i id="addBar"></i></div><div class="note" id="addMsg" role="status"></div></div>
-      <div class="dropzone" id="dropzone" hidden>パソコンでは、写真をこの画面にドラッグしても追加できます</div>
-    </div>
+<!-- 写真追加（お菓子工房）：縦画面1画面に収まる配置 -->
+<section id="sAdd" class="view pg fit" hidden style="--bgc:#e8b3b0;--scene:url(assets/scene-add.webp);--fh:1165">
+  <div class="stg">
+    <button class="back2 ab" style="--x:8;--y:18;--w:97;--h:65" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="ttl ab" style="--x:190;--y:312;--w:300;--h:86;--fs:62">写真追加</h2>
+    <div class="lbl ab" style="--x:28;--y:465;--w:400;--h:60"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>写真を選ぶ</div>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    <button class="picker ab" id="picker" type="button" style="--x:18;--y:555;--w:650;--h:292"></button>
+    <div class="lbl ab" style="--x:24;--y:908;--w:270;--h:64"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>保存先</div>
+    <select class="sel ab" id="destSel" aria-label="保存先" style="--x:300;--y:900;--w:355;--h:83"></select>
+    <button class="pill pink ab" id="addGo" type="button" disabled style="--x:85;--y:1035;--w:510;--h:108"><span>写真を選んでください</span></button>
+    <div class="ab progbox" id="addProg" hidden style="--x:60;--y:1158;--w:588"><div class="prog"><i id="addBar"></i></div><div id="addMsg" role="status"></div></div>
+    <div class="dropzone" id="dropzone" hidden></div>
   </div>
 </section>
 
-<!-- アルバム作成（飛行船のアトリエ） -->
-<section id="sNew" class="view scr" hidden style="--pw:373;--bgc:#a86933;--bgimg:url(assets/bg-create.webp)">
-  <div class="stage" style="--cx:13;--cr:10;--cy:196;--ch:520">
-    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-    <h2 class="plaque" style="--x:68;--y:160;--w:240;--h:74"><span id="newTitle">アルバム作成</span></h2>
-    <form class="card" id="newForm" style="padding-top:calc(var(--u) * 52)">
-      <label class="f"><span class="sec" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>アルバム名</span>
-        <input class="inp" id="newName" maxlength="40" required autocomplete="off"></label>
-      <div class="sec" style="margin-top:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>表紙を選ぶ</div>
-      <div class="cwrap">
-        <button class="circ" type="button" id="cvPrev" aria-label="前の表紙"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <div class="cbook"><div class="bw" id="cvWin"></div></div>
-        <button class="circ" type="button" id="cvNext" aria-label="次の表紙"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
-      </div>
-      <div class="strip" id="cvStrip" role="listbox" aria-label="表紙にする写真"></div>
-      <div class="err" id="newErr" role="alert"></div>
-      <button class="btn orange wide" id="newGo" type="submit">作成する</button>
-    </form>
-  </div>
+<!-- アルバム作成（飛行船のアトリエ）：「作成する」まで縦画面1画面に収める -->
+<section id="sNew" class="view pg fit" hidden style="--bgc:#b8854d;--scene:url(assets/scene-create.webp);--fh:1300">
+  <form class="stg" id="newForm">
+    <button class="back2 ab" type="button" style="--x:22;--y:18;--w:98;--h:65" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="ttl ab" style="--x:150;--y:294;--w:410;--h:80;--fs:56"><span id="newTitle">アルバム作成</span></h2>
+    <label class="lbl ab" for="newName" style="--x:40;--y:425;--w:500;--h:60"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5.5h6.5A3.5 3.5 0 0 1 12 9v11a2.5 2.5 0 0 0-2.5-2.5H2zM22 5.5h-6.5A3.5 3.5 0 0 0 12 9v11a2.5 2.5 0 0 1 2.5-2.5H22z"/><path d="M17 3l2 2-4 4h-2V7z"/></svg>アルバム名</label>
+    <input class="txt ab" id="newName" maxlength="40" required autocomplete="off" style="--x:125;--y:503;--w:545;--h:64">
+    <div class="lbl ab" style="--x:40;--y:594;--w:500;--h:60"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5.5h6.5A3.5 3.5 0 0 1 12 9v11a2.5 2.5 0 0 0-2.5-2.5H2zM22 5.5h-6.5A3.5 3.5 0 0 0 12 9v11a2.5 2.5 0 0 1 2.5-2.5H22z"/></svg>表紙を選ぶ</div>
+    <button class="circ2 ab" type="button" id="cvPrev" aria-label="前の表紙" style="--x:38;--y:815;--w:64;--h:64"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="cbook2 ab" style="--x:215;--y:668;--w:290;--h:363"><div class="bw" id="cvWin"></div></div>
+    <button class="circ2 ab" type="button" id="cvNext" aria-label="次の表紙" style="--x:608;--y:815;--w:64;--h:64"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="strip2 ab" id="cvStrip" role="listbox" aria-label="表紙にする写真" style="--x:44;--y:1042;--w:620;--h:84"></div>
+    <div class="err ab" id="newErr" role="alert" style="--x:44;--y:1130;--w:620;--h:44"></div>
+    <button class="pill orange ab" id="newGo" type="submit" style="--x:135;--y:1180;--w:450;--h:108"><span>作成する</span></button>
+  </form>
 </section>
 
 <!-- 設定（森の時計屋） -->
-<section id="sSettings" class="view scr" hidden style="--pw:371;--bgc:#70542b;--bgimg:url(assets/bg-settings.webp)">
-  <div class="stage" style="--cx:10;--cr:11;--cy:215;--ch:345">
-    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-    <h2 class="plaque" style="--x:96;--y:224;--w:180;--h:66"><span>設定</span></h2>
-    <div class="card" style="padding-top:calc(var(--u) * 92)">
-      <button class="srow" id="rowName" aria-expanded="false" aria-controls="pName"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></svg>呼び名<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button>
-      <form class="spanel" id="pName" hidden>
-        <div class="note">いまの呼び名：<b id="curName"></b></div>
-        <input class="inp" id="renameInput" maxlength="20" required aria-label="新しい呼び名">
-        <button class="btn brown" type="submit">保存する</button>
-      </form>
-      <button class="srow" id="rowSize" aria-expanded="false" aria-controls="pSize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>保存容量<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button>
-      <div class="spanel" id="pSize" hidden aria-live="polite"></div>
-      <button class="srow" id="rowOut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17 8l4 4-4 4"/></svg>ログアウト<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button>
-      <div class="note" id="meLine" style="text-align:center"></div>
-    </div>
+<section id="sSettings" class="view pg fit" hidden style="--bgc:#5d4526;--scene:url(assets/scene-settings.webp);--fh:1010">
+  <div class="stg">
+    <button class="back2 ab" style="--x:8;--y:18;--w:97;--h:65" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="ttl ab" style="--x:262;--y:408;--w:166;--h:80;--fs:60">設定</h2>
+    <button class="srow2 ab" id="rowName" aria-haspopup="dialog" style="--x:22;--y:547;--w:638;--h:113"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></svg>呼び名<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="srow2 ab" id="rowSize" aria-haspopup="dialog" style="--x:22;--y:683;--w:638;--h:113"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>保存容量<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="srow2 ab" id="rowOut" style="--x:22;--y:818;--w:638;--h:113"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17 8l4 4-4 4"/></svg>ログアウト<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="meline ab" id="meLine" style="--x:22;--y:948;--w:638;--h:40"></div>
   </div>
 </section>
 
@@ -488,6 +553,18 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
     <div class="note" id="metaLine"></div>
     <div class="acts"><button class="btn plain" type="button" data-close>やめる</button><button class="btn" id="editSave" type="submit">保存する</button></div>
   </form>
+</div>
+<div class="modal" id="mSet" hidden role="dialog" aria-modal="true" aria-labelledby="mSetT">
+  <div class="card mbox">
+    <h3 id="mSetT"></h3>
+    <form id="pName" hidden style="display:flex;flex-direction:column;gap:10px">
+      <div class="note">いまの呼び名：<b id="curName"></b></div>
+      <input class="inp" id="renameInput" maxlength="20" required aria-label="新しい呼び名">
+      <button class="btn brown" type="submit">保存する</button>
+    </form>
+    <div id="pSize" hidden aria-live="polite" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button class="btn plain" type="button" data-close>閉じる</button>
+  </div>
 </div>
 <div class="modal" id="mConfirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="mConfT">
   <div class="card mbox">
@@ -671,7 +748,7 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
   }
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-go]"); if (t) { e.preventDefault(); go(t.dataset.go); return; }
-    if (e.target.closest(".back")) { e.preventDefault(); back(); }
+    if (e.target.closest(".back, .back2")) { e.preventDefault(); back(); }
   });
 
   // ---------- ホーム ----------
@@ -722,6 +799,7 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
     const cur = items.some((i) => i[0] === f) ? f : ALL;
     for (const [k, label, n] of items) {
       const b = el("button", "chip", label); b.type = "button"; b.setAttribute("aria-pressed", String(k === cur));
+      b.dataset.k = k === ALL ? "all" : k === NONE ? "none" : "album";
       b.appendChild(el("span", "n", n));
       b.onclick = () => { go("#/photos?f=" + encodeURIComponent(k), { replace: true }); };
       box.appendChild(b);
@@ -738,17 +816,22 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
     const s = $("shelf"); s.textContent = "";
     if (!albums.length) {
       const e = el("div", "empty"); e.append(el("b", null, "アルバムはまだありません"), el("span", null, dbOld ? "データベースの更新（アルバム機能）がまだです。" : "ホーム右下の「写真を重ねたボタン」から作成できます。"));
-      s.appendChild(e); return;
+      s.appendChild(e);
     }
-    for (const a of albums) {
-      const n = photos.filter((p) => p.album_id === a.id).length;
-      const b = el("button", "book"); b.type = "button"; b.setAttribute("aria-label", `${a.name}（${n}枚）`);
-      const inner = el("span", "inner"), w = el("span", "bw");
-      setImg(w, albumCover(a), "表紙なし");
-      inner.append(w, el("span", "nm", a.name), el("span", "ct", n + "枚"));
-      b.appendChild(inner);
-      b.onclick = () => go("#/album/" + encodeURIComponent(a.id));
-      s.appendChild(b);
+    const rows = Math.max(2, Math.ceil(albums.length / 2));
+    for (let r = 0; r < rows; r++) {
+      const row = el("div", "row");
+      for (let c = 0; c < 2; c++) {
+        const i = r * 2 + c, a = albums[i]; if (!a) continue;
+        const n = photos.filter((p) => p.album_id === a.id).length;
+        const b = el("button", "book2 " + (c ? "r" : "l")); b.type = "button"; b.setAttribute("aria-label", `${a.name}（${n}枚）`);
+        b.style.setProperty("--img", `url(assets/part-book${i % 4}.webp)`); if (i % 4 > 1) b.style.setProperty("--bh", 353);
+        const w = el("span", "bw"); setImg(w, albumCover(a), "表紙なし");
+        b.append(w, el("span", "nm", a.name), el("span", "ct", n + "枚"));
+        b.onclick = () => go("#/album/" + encodeURIComponent(a.id));
+        row.appendChild(b);
+      }
+      s.appendChild(row);
     }
     fillImgs(s);
   }
@@ -839,8 +922,8 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 
   // メニュー
   function openModal(id) { $(id).hidden = false; const f = $(id).querySelector("button, a, input, textarea, select"); if (f) f.focus(); }
-  function closeModals() { for (const m of ["mMenu", "mEdit", "mConfirm"]) $(m).hidden = true; }
-  for (const m of ["mMenu", "mEdit", "mConfirm"]) $(m).addEventListener("click", (e) => { if (e.target === $(m) || e.target.closest("[data-close]")) $(m).hidden = true; });
+  function closeModals() { for (const m of ["mMenu", "mEdit", "mSet", "mConfirm"]) $(m).hidden = true; }
+  for (const m of ["mMenu", "mEdit", "mSet", "mConfirm"]) $(m).addEventListener("click", (e) => { if (e.target === $(m) || e.target.closest("[data-close]")) $(m).hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
   $("moreBtn").onclick = async () => {
     const p = photoById(curPhoto); if (!p) return;
@@ -940,7 +1023,8 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
     const todo = addItems.filter((it) => it.st !== "ok").length, failed = addItems.some((it) => it.st === "ng");
     const btn = $("addGo");
     btn.disabled = adding || !todo;
-    btn.textContent = adding ? "保存中…" : !addItems.length ? "写真を選んでください" : !todo ? "保存しました" : failed ? `失敗した${todo}枚を再試行` : `${todo}枚を追加`;
+    btn.style.setProperty("--pfs", addItems.length && !adding ? 46 : 36);
+    btn.firstElementChild.textContent = adding ? "保存中…" : !addItems.length ? "写真を選んでください" : !todo ? "保存しました" : failed ? `失敗した${todo}枚を再試行` : `${todo}枚を追加`;
   }
   $("picker").onclick = () => { if (!adding) $("fileInput").click(); };
   $("fileInput").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
@@ -1035,7 +1119,7 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
     if (editId && !a) { toast("このアルバムは見つかりませんでした"); go("#/albums", { replace: true }); return; }
     $("newTitle").textContent = a ? "アルバム編集" : "アルバム作成";
     $("sNew").classList.toggle("editing-album", Boolean(a));
-    $("newGo").textContent = a ? "保存する" : "作成する";
+    $("newGo").firstElementChild.textContent = a ? "保存する" : "作成する";
     $("newName").value = a ? a.name : ""; $("newErr").textContent = "";
     cvList = [null, ...photos.slice(0, 200)];
     cvIdx = a && a.cover_photo_id ? Math.max(0, cvList.findIndex((p) => p && p.id === a.cover_photo_id)) : 0;
@@ -1080,21 +1164,23 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 
   // ---------- 設定 ----------
   function renderSettings() {
-    for (const [row, panel] of [["rowName", "pName"], ["rowSize", "pSize"]]) { $(row).setAttribute("aria-expanded", "false"); $(panel).hidden = true; }
     $("curName").textContent = myName;
     $("meLine").textContent = `${myName} でログイン中`;
   }
-  function toggle(row, panel) { const open = $(panel).hidden; $(panel).hidden = !open; $(row).setAttribute("aria-expanded", String(open)); return open; }
-  $("rowName").onclick = () => { if (toggle("rowName", "pName")) { $("renameInput").value = myName; $("renameInput").focus(); } };
+  function openSet(title, panel) {
+    $("mSetT").textContent = title; $("pName").hidden = panel !== "pName"; $("pSize").hidden = panel !== "pSize";
+    $("mSet").hidden = false;
+  }
+  $("rowName").onclick = () => { $("curName").textContent = myName; openSet("呼び名", "pName"); $("renameInput").value = myName; $("renameInput").focus(); };
   $("pName").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = $("renameInput").value.trim(); if (!name) return;
     const { data, error } = await sb.auth.updateUser({ data: { name } });
     if (error) { toast("保存できませんでした"); return; }
-    me = data.user; myName = name; renderSettings(); toast("呼び名を保存しました");
+    me = data.user; myName = name; renderSettings(); $("mSet").hidden = true; toast("呼び名を保存しました");
   });
   $("rowSize").onclick = async () => {
-    if (!toggle("rowSize", "pSize")) return;
+    openSet("保存容量", "pSize");
     const p = $("pSize"); p.textContent = "確認中…";
     const { data, error } = await sb.rpc("photo_storage_usage");
     p.textContent = "";
