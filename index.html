@@ -352,9 +352,11 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 .txt { font: 500 calc(var(--u) * 32)/1 var(--round); color: #4b2a1a; border: 0; border-radius: calc(var(--u) * 16); padding: 0 calc(var(--u) * 22); background: rgba(255,252,245,.85); box-shadow: inset 0 0 0 calc(var(--u) * 2) #d9cba9, inset 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(120,90,40,.1); }
 @media (max-width: 480px) { .txt, .sel { font-size: max(16px, calc(var(--u) * 32)); } } /* iPhone の自動拡大を防ぐ */
 .cbook2 { background: url(assets/part-create-book.webp) 0 0 / 100% 100%; }
-.cbook2 .bw { position: absolute; left: 28.1%; top: 17.9%; width: 57.5%; height: 54.1%; overflow: hidden; display: grid; place-items: center; text-align: center; color: #a3865c; font: 700 calc(var(--u) * 26)/1.4 var(--serif); white-space: pre-line; border-radius: calc(var(--u) * 6); }
-.cbook2 .bw img { width: 100%; height: 100%; object-fit: cover; }
-.cbook2 .bw:has(img) { box-shadow: 0 0 0 calc(var(--u) * 3) #d8b464; }
+.cbook2 .bw { position: absolute; left: 26.5%; top: 14.5%; width: 61%; height: 61%; overflow: hidden; display: grid; place-items: center; text-align: center; color: #a3865c; font: 700 calc(var(--u) * 26)/1.4 var(--serif); white-space: pre-line; border-radius: 42% 42% 38% 38% / 34% 34% 30% 30%; }
+/* 表紙の写真：つるの飾りの内側に、ふちをぼかしてなじませる（貼り付けた感じを消す） */
+.cbook2 .bw:has(img) { -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 82%, rgba(0,0,0,.6) 93%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 82%, rgba(0,0,0,.6) 93%, transparent 100%); }
+.cbook2 .bw img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.18) saturate(.92) contrast(.96) brightness(1.03); }
+.cbook2 .bw:has(img)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(176,128,60,.35) 100%); mix-blend-mode: multiply; pointer-events: none; }
 .circ2 { border: 0; padding: 0; cursor: pointer; border-radius: 50%; display: grid; place-items: center; color: #4b2a1a; background: radial-gradient(circle at 50% 35%, #fffdf6, #f1e4c8); box-shadow: inset 0 0 0 calc(var(--u) * 2.5) #d8c193, 0 calc(var(--u) * 3) calc(var(--u) * 6) rgba(80,50,20,.25); }
 .circ2 svg { width: 45%; height: 45%; }
 .strip2 { display: flex; gap: calc(var(--u) * 12); overflow-x: auto; overflow-y: hidden; align-items: center; scrollbar-width: none; padding: 0 2px; }
@@ -512,7 +514,7 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 <!-- 写真追加（お菓子工房）：縦画面1画面に収まる配置 -->
 <section id="sAdd" class="view pg fit" hidden style="--bgc:#e8b3b0;--scene:url(assets/scene-add.webp);--fh:1165">
   <div class="stg">
-    <button class="back2 ab" style="--x:8;--y:30;--w:97;--h:65" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <button class="back2 ab" style="--x:4;--y:12;--w:106;--h:72" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
     <h2 class="ttl ab" style="--x:190;--y:312;--w:300;--h:86;--fs:62">写真追加</h2>
     <div class="lbl ab" style="--x:28;--y:465;--w:400;--h:60"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>写真を選ぶ</div>
     <input type="file" id="fileInput" accept="image/*" multiple hidden>
@@ -528,7 +530,7 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 <!-- アルバム作成（飛行船のアトリエ）：「作成する」まで縦画面1画面に収める -->
 <section id="sNew" class="view pg fit" hidden style="--bgc:#b8854d;--scene:url(assets/scene-create.webp);--fh:1300">
   <form class="stg" id="newForm">
-    <button class="back2 ab" type="button" style="--x:22;--y:30;--w:98;--h:65" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <button class="back2 ab" type="button" style="--x:18;--y:12;--w:106;--h:72" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
     <h2 class="ttl ab" style="--x:150;--y:294;--w:410;--h:80;--fs:56"><span id="newTitle">アルバム作成</span></h2>
     <label class="lbl ab" for="newName" style="--x:40;--y:425;--w:500;--h:60"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5.5h6.5A3.5 3.5 0 0 1 12 9v11a2.5 2.5 0 0 0-2.5-2.5H2zM22 5.5h-6.5A3.5 3.5 0 0 0 12 9v11a2.5 2.5 0 0 1 2.5-2.5H22z"/><path d="M17 3l2 2-4 4h-2V7z"/></svg>アルバム名</label>
     <input class="txt ab" id="newName" maxlength="40" required autocomplete="off" style="--x:125;--y:503;--w:545;--h:64">
@@ -545,7 +547,7 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 <!-- 設定（森の時計屋） -->
 <section id="sSettings" class="view pg fit" hidden style="--bgc:#5d4526;--scene:url(assets/scene-settings.webp);--fh:1010">
   <div class="stg">
-    <button class="back2 ab" style="--x:8;--y:30;--w:97;--h:65" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <button class="back2 ab" style="--x:4;--y:12;--w:106;--h:72" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
     <h2 class="ttl ab" style="--x:262;--y:408;--w:166;--h:80;--fs:60">設定</h2>
     <button class="srow2 ab" id="rowName" aria-haspopup="dialog" style="--x:22;--y:547;--w:638;--h:113"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></svg>呼び名<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="srow2 ab" id="rowSize" aria-haspopup="dialog" style="--x:22;--y:683;--w:638;--h:113"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>保存容量<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
