@@ -1,6 +1,6 @@
 // アプリの画面部分だけをスマホに保存して、起動を速くします（写真データは毎回サーバーから取得）。
 // 画面を更新したら CACHE の番号を上げる → 次に開いたとき新しい画面に切り替わります。
-const CACHE = "photo-folder-v5";
+const CACHE = "photo-folder-v6";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png",
   "./assets/home.webp", "./assets/bg-photos.webp", "./assets/bg-albums.webp", "./assets/bg-favs.webp", "./assets/bg-album.webp",
