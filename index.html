@@ -250,6 +250,18 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 #sNew .sec { font-size: clamp(15px, calc(var(--u) * 16), 20px); letter-spacing: .025em; }
 #sNew .sec svg { width: 18px; height: 18px; flex: 0 0 18px; }
 #newName { width: calc(100% - 26px); align-self: flex-end; }
+
+/* Book windows follow the tapered openings in home.webp. */
+.win.l, .win.r { transform: none; border-radius: 0; }
+.win.l { left: 18.9%; top: 21.2%; width: 27.2%; height: 16.9%; clip-path: polygon(0 15%, 10% 4%, 84% 0, 93% 9%, 100% 91%, 94% 97%, 13% 100%, 9% 94%); }
+.win.r { left: 59.2%; top: 22.1%; width: 27.2%; height: 16.7%; clip-path: polygon(8% 0, 91% 9%, 100% 17%, 94% 89%, 84% 100%, 7% 93%, 0 85%); }
+.win.l img, .win.r img { position: absolute; inset: 0; }
+/* Bring the visible content closer to its heading without clipping navigation. */
+#sPhotos, #sAlbums, #sFavs, #sAlbum { --content-lift: 60; --title-lift: 13; }
+#sAdd, #sNew, #sSettings { --content-lift: 42; --title-lift: 42; }
+.scr .plaque { top: calc(var(--u) * (var(--y) - var(--title-lift, 0)) + var(--header-offset)); }
+.scr .stage > .card { margin-top: calc(var(--u) * (var(--cy) - var(--content-lift, 0)) + var(--header-offset)); }
+#sAlbums .shelf { margin-top: calc(var(--u) * (225 - var(--content-lift)) + var(--header-offset)); }
 </style>
 </head>
 <body>
