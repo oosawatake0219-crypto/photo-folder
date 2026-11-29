@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ふたりの写真フォルダ</title>
-<meta name="theme-color" content="#2f6b5a">
+<meta name="theme-color" content="#f6e7c8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="写真フォルダ">
@@ -12,234 +12,483 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@700&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <style>
-/* Layout: sticky header with upload + folder chips, then a responsive photo grid; tapping a photo opens a detail sheet for editing. */
+/* 画面の見た目。確定デザイン画像（assets/）を背景に敷き、その上に実データの文字・写真・ボタンを重ねる。
+   --u = 背景画像1px ぶんの長さ。画面幅（最大480px）に合わせて全体が拡大縮小する。 */
 :root {
-  --bg: #f4f6f4;
-  --surface: #ffffff;
-  --fg: #1f2a26;
-  --muted: #5f6d67;
-  --line: #d9e0dc;
-  --accent: #2f6b5a;
-  --accent-fg: #ffffff;
-  --accent-soft: #e2eee9;
+  color-scheme: light;
+  --W: min(100vw, 480px);
+  --cream: #fbf3e2; --cream2: #f4e6c8; --paper: #fffaf0;
+  --gold: #c99a3e; --gold2: #e8c877; --gold-dk: #9a6f22;
+  --ink: #4a2c1d; --muted: #8a6a52; --pink: #d46f7d; --pink-dk: #b9505f;
   --danger: #b3412f;
-  --danger-soft: #f8e6e2;
-  --shadow: 0 1px 2px rgba(20,40,32,.08), 0 4px 14px rgba(20,40,32,.06);
-  --font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif;
-  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --serif: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --round: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #141a18; --surface: #1d2522; --fg: #e6ece9; --muted: #9aa8a2; --line: #2f3a36;
-    --accent: #6fbfa5; --accent-fg: #0f1a16; --accent-soft: #233a32;
-    --danger: #ec8b78; --danger-soft: #3a2420;
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #141a18; --surface: #1d2522; --fg: #e6ece9; --muted: #9aa8a2; --line: #2f3a36;
-  --accent: #6fbfa5; --accent-fg: #0f1a16; --accent-soft: #233a32;
-  --danger: #ec8b78; --danger-soft: #3a2420;
-  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
-  color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-.wrap { max-width: 1100px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
-header .wrap { padding-block: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.45rem; margin: 0; letter-spacing: .02em; text-wrap: balance; }
-.count { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
-.btn { font: inherit; font-weight: 500; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.btn:hover { border-color: var(--accent); }
-.btn:focus-visible, .chip:focus-visible, .tile:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-.btn.danger { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
-.btn[disabled] { opacity: .55; cursor: default; }
-.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
-.chip { flex: none; font: inherit; font-size: .85rem; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 4px 12px; cursor: pointer; white-space: nowrap; }
-.chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); border-color: var(--accent); font-weight: 500; }
-.chip .n { font-variant-numeric: tabular-nums; opacity: .7; margin-left: 4px; }
-main .wrap { padding-block: 18px 48px; display: flex; flex-direction: column; gap: 16px; }
-.notice { border-radius: 10px; padding: 10px 14px; background: var(--accent-soft); font-size: .9rem; }
-.notice.warn { background: var(--danger-soft); }
-.drop { border: 2px dashed var(--line); border-radius: 14px; padding: 18px; text-align: center; color: var(--muted); font-size: .9rem; }
-.drop.over { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-@media (max-width: 460px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
-.tile { all: unset; cursor: pointer; display: flex; flex-direction: column; background: var(--surface); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); min-width: 0; }
-.tile .ph { aspect-ratio: 1 / 1; max-width: 100%; background: var(--line); display: grid; place-items: center; color: var(--muted); font-size: .8rem; }
-.tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tile .cap { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tile .cap b { font-weight: 500; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile .cap span { color: var(--muted); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.empty { text-align: center; padding: 48px 16px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.empty strong { font-family: var(--font-display); color: var(--fg); font-size: 1.1rem; }
-/* detail sheet */
-.sheet { position: fixed; inset: 0; z-index: 20; background: rgba(10,16,14,.6); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
-.panel { background: var(--surface); color: var(--fg); border-radius: 16px; width: 100%; max-width: 760px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; }
-.panel .big { background: #0d1210; display: grid; place-items: center; }
-.panel .big img { max-height: 60vh; width: auto; max-width: 100%; display: block; }
-.form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-label { font-size: .8rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; letter-spacing: .03em; }
-input[type=text], textarea { font: inherit; font-size: 1rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
-textarea { min-height: 72px; resize: vertical; }
-.meta { font-size: .78rem; color: var(--muted); }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
-.actions .r { display: flex; gap: 8px; flex-wrap: wrap; }
-.confirm { background: var(--danger-soft); border-radius: 10px; padding: 10px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .9rem; }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: .9rem; z-index: 30; }
-@media (prefers-reduced-motion: no-preference) { .tile { transition: transform .15s; } .tile:hover { transform: translateY(-2px); } }
-</style>
-
-<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; }
-:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { background: #efe0c2; color: var(--ink); font-family: var(--round); font-size: 15px; line-height: 1.55; overscroll-behavior-y: none; }
 [hidden] { display: none !important; }
-img { max-width: 100%; }
-.center { min-height: 80vh; display: grid; place-items: center; padding-block: 24px; }
-.card { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 24px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; }
-.card h1 { text-align: center; }
-.card p { margin: 0; color: var(--muted); font-size: .9rem; }
-.card .btn { justify-content: center; padding-block: 10px; }
-input[type=email], input[type=password] { font: inherit; font-size: 1rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; width: 100%; }
-.err { color: var(--danger); font-size: .85rem; min-height: 1.2em; }
-.me { font-size: .8rem; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.linkbtn { all: unset; cursor: pointer; text-decoration: underline; color: var(--muted); font-size: .8rem; }
-.top-r { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+img { max-width: 100%; display: block; }
+button { font: inherit; color: inherit; }
+button, a { touch-action: manipulation; }
+:focus-visible { outline: 3px solid #7a4bd1; outline-offset: 2px; }
+.app { width: var(--W); margin: 0 auto; min-height: 100vh; min-height: 100svh; position: relative; background: #fdeecb; box-shadow: 0 0 40px rgba(90,60,20,.18); overflow-x: clip; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- 共通部品 ---------- */
+.btn { border: 0; cursor: pointer; border-radius: 999px; padding: 11px 22px; font-family: var(--serif); font-size: 17px; letter-spacing: .08em; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(#e58b97, var(--pink-dk)); box-shadow: inset 0 0 0 2px #f6d68c, inset 0 0 0 4px rgba(255,255,255,.35), 0 3px 0 #8f3c49, 0 6px 14px rgba(120,40,50,.25); }
+.btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #f6d68c, 0 1px 0 #8f3c49; }
+.btn[disabled] { filter: grayscale(.6); opacity: .6; cursor: default; transform: none; }
+.btn.orange { background: linear-gradient(#f0a04e, #c96a1c); box-shadow: inset 0 0 0 2px #f6d68c, inset 0 0 0 4px rgba(255,255,255,.3), 0 3px 0 #8b4a12, 0 6px 14px rgba(120,60,20,.25); }
+.btn.brown { background: linear-gradient(#b98760, #8a5a3a); box-shadow: inset 0 0 0 2px #f6d68c, 0 3px 0 #5e3a22, 0 6px 14px rgba(80,40,20,.25); }
+.btn.plain { color: var(--ink); background: linear-gradient(#fffaf0, #f1e1bf); box-shadow: inset 0 0 0 2px var(--gold2), 0 3px 0 #b99a5c, 0 5px 10px rgba(90,60,20,.18); }
+.btn.danger { background: linear-gradient(#d46a58, #a23a2a); box-shadow: inset 0 0 0 2px #f6d68c, 0 3px 0 #6e2418; }
+.btn.wide { width: 100%; }
+.iconbtn { width: 44px; height: 44px; border-radius: 12px; border: 0; cursor: pointer; display: grid; place-items: center;
+  background: linear-gradient(#fffaf0, #f3e3c2); box-shadow: inset 0 0 0 1.5px var(--gold2), 0 2px 0 #b99a5c, 0 4px 10px rgba(40,30,20,.25); color: var(--ink); }
+.iconbtn svg { width: 22px; height: 22px; }
+.iconbtn:active { transform: translateY(1px); }
+.iconbtn.on { color: #d2475d; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: rgba(60,36,22,.94); color: #fff8e8; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 60; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.err { color: var(--danger); font-size: 14px; min-height: 1.3em; }
+.note { font-size: 13px; color: var(--muted); }
+label.f { display: flex; flex-direction: column; gap: 6px; font-family: var(--serif); font-size: 16px; }
+.inp, select.inp, textarea.inp { font: 16px var(--round); color: var(--ink); background: #fffdf7; border: 1.5px solid #e2cfa4; border-radius: 10px; padding: 10px 12px; width: 100%; box-shadow: inset 0 1px 3px rgba(120,90,40,.12); }
+textarea.inp { min-height: 120px; resize: vertical; }
+select.inp { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 12px) 55%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 32px; }
+
+/* 金の縁のカード・見出しプレート */
+.card { position: relative; background: linear-gradient(#fffaf0, var(--cream)); border-radius: calc(var(--u) * 14); padding: calc(var(--u) * 14);
+  box-shadow: inset 0 0 0 2px var(--gold2), inset 0 0 0 5px var(--paper), inset 0 0 0 6px rgba(201,154,62,.55), 0 8px 24px rgba(40,25,10,.28); }
+.plaque { position: absolute; z-index: 3; margin: 0; display: grid; place-items: center; text-align: center; padding: 0 calc(var(--u) * 10);
+  left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y)); width: calc(var(--u) * var(--w)); height: calc(var(--u) * var(--h));
+  font: 700 calc(var(--u) * 21)/1.2 var(--serif); letter-spacing: .1em; color: var(--ink);
+  background: radial-gradient(ellipse at 50% 35%, #fffdf6, #f5e6c6); border-radius: calc(var(--u) * 12);
+  box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 4px #fff7e2, inset 0 0 0 5px rgba(201,154,62,.6), 0 4px 12px rgba(40,25,10,.3); }
+.plaque span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+/* ---------- 背景つき画面 ---------- */
+.scr { --u: calc(var(--W) / var(--pw)); }
+.stage { position: relative; display: flow-root; min-height: 100vh; min-height: 100svh; padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  background: var(--bgc) var(--bgimg) no-repeat center top / 100% auto; }
+.stage > .card { margin: calc(var(--u) * var(--cy)) calc(var(--u) * var(--cr)) 0 calc(var(--u) * var(--cx)); min-height: calc(var(--u) * var(--ch)); }
+.topbtn { position: fixed; z-index: 20; top: calc(env(safe-area-inset-top, 0px) + var(--u) * var(--ty, 56)); }
+.topbtn.l { left: calc((100vw - var(--W)) / 2 + var(--u) * 16); }
+.topbtn.r1 { left: calc((100vw - var(--W)) / 2 + var(--u) * 273); }
+.topbtn.r2 { left: calc((100vw - var(--W)) / 2 + var(--u) * 320); }
+.topbtn.iconbtn { width: max(44px, calc(var(--u) * 48)); height: max(36px, calc(var(--u) * 37)); }
+.topbtn.iconbtn.r1, .topbtn.iconbtn.r2 { width: max(40px, calc(var(--u) * 40)); height: max(38px, calc(var(--u) * 39)); }
+
+/* 写真のタイル（2列） */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 14) calc(var(--u) * 12); }
+.tile { all: unset; cursor: pointer; display: block; min-width: 0; background: #fff; padding: calc(var(--u) * 6); border-radius: 4px; box-shadow: 0 2px 8px rgba(60,40,20,.22); }
+.tile:focus-visible { outline: 3px solid #7a4bd1; }
+.tile .ph { aspect-ratio: 1; background: #efe4cf; overflow: hidden; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+.tile .ph img { width: 100%; height: 100%; object-fit: cover; }
+.tile.polar { padding-bottom: calc(var(--u) * 16); }
+.grid .tile.polar:nth-child(4n+1) { transform: rotate(-1.2deg); }
+.grid .tile.polar:nth-child(4n+2) { transform: rotate(1deg); }
+.grid .tile.polar:nth-child(4n+3) { transform: rotate(.8deg); }
+.grid .tile.polar:nth-child(4n) { transform: rotate(-.9deg); }
+.empty { text-align: center; padding: 36px 8px; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.empty b { font-family: var(--serif); color: var(--ink); font-size: 17px; }
+
+/* ---------- ホーム ---------- */
+#sHome { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; background: #fdeecb; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.home-art { position: relative; width: 100%; aspect-ratio: 864 / 1336; background: url(assets/home.webp) 0 0 / 100% 100% no-repeat; }
+.hit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 12px; }
+.hit:active { background: rgba(255,240,200,.25); }
+.win { position: absolute; overflow: hidden; background: linear-gradient(#f7ecd6, #ecdcbb); display: grid; place-items: center; pointer-events: none; }
+.win img { width: 100%; height: 100%; object-fit: cover; }
+.win .none { font: 700 12px var(--serif); color: #b49870; }
+.win.l { left: 19.68%; top: 22.01%; width: 24.54%; height: 15.19%; border-radius: 4px; transform: rotate(-.6deg); }
+.win.r { left: 60.42%; top: 22.6%; width: 25%; height: 14.82%; border-radius: 4px; transform: rotate(.6deg); }
+.win.rc { top: 71.18%; height: 12.43%; border-radius: 9%; box-shadow: 0 2px 6px rgba(80,50,20,.25); pointer-events: auto; cursor: pointer; border: 0; padding: 0; }
+.win.rc:active { filter: brightness(.92); }
+.home-name { position: absolute; left: 6%; right: 6%; bottom: .6%; text-align: center; font-size: 11px; color: #9a7b58; }
+
+/* ---------- アルバム一覧（本棚） ---------- */
+.shelf { position: relative; margin: calc(var(--u) * 225) calc(var(--u) * 22) 0; padding: calc(var(--u) * 14) calc(var(--u) * 12) calc(var(--u) * 6); border-radius: 8px;
+  background: linear-gradient(90deg, #6d4a3a, #8a6150 8%, #7b5444 92%, #5c3d30); box-shadow: inset 0 0 0 3px #4c3026, inset 0 0 0 5px #b08458, 0 10px 26px rgba(30,15,30,.4);
+  display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 22) calc(var(--u) * 14); min-height: calc(var(--u) * 420); align-content: start; }
+.book { all: unset; cursor: pointer; position: relative; display: flex; min-width: 0; height: calc(var(--u) * 178); border-radius: 4px 8px 8px 4px; --c1: #44629a; --c2: #2f4677;
+  background: linear-gradient(90deg, var(--c2) 0 14%, rgba(0,0,0,.25) 14% 15.5%, var(--c1) 15.5%); box-shadow: inset 0 0 0 2px var(--gold), 0 6px 10px rgba(0,0,0,.35); }
+.book:nth-child(4n+2) { --c1: #c77b88; --c2: #9e5160; }
+.book:nth-child(4n+3) { --c1: #6f8f5f; --c2: #4f6c44; }
+.book:nth-child(4n) { --c1: #6c5ca3; --c2: #4e4080; }
+.book:focus-visible { outline: 3px solid #fff; }
+.book::after { content: ""; position: absolute; z-index: -1; left: calc(var(--u) * -9); right: calc(var(--u) * -9); bottom: calc(var(--u) * -12); height: calc(var(--u) * 10); border-radius: 2px; background: linear-gradient(#c99a68, #7d5434); box-shadow: 0 3px 4px rgba(0,0,0,.35); }
+.book { z-index: 0; }
+.book .inner { position: absolute; left: 20%; right: 7%; top: 6%; bottom: 6%; display: flex; flex-direction: column; align-items: center; gap: 6%; }
+.book .bw { width: 100%; flex: 1; min-height: 0; border-radius: 40% 40% 6px 6px / 22% 22% 6px 6px; overflow: hidden; background: #f1e4c8; box-shadow: 0 0 0 2px var(--gold2), 0 0 0 4px rgba(0,0,0,.15); display: grid; place-items: center; }
+.book .bw img { width: 100%; height: 100%; object-fit: cover; }
+.book .bw .none { color: #b49870; font: 700 11px var(--serif); }
+.book .nm { max-width: 100%; background: linear-gradient(#fffaf0, #f1e1bf); box-shadow: inset 0 0 0 1.5px var(--gold); border-radius: 6px; padding: 2px 8px; font: 700 calc(var(--u) * 13)/1.4 var(--serif); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book .ct { font-size: 11px; color: #fff5dc; line-height: 1; }
+.shelf .empty { grid-column: 1 / -1; color: #f5e6c8; }
+.shelf .empty b { color: #fff; }
+
+/* ---------- 写真一覧の絞り込み ---------- */
+.chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 calc(var(--u) * -14) calc(var(--u) * 14); padding: 2px calc(var(--u) * 14) 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; border: 0; cursor: pointer; border-radius: 999px; padding: 7px 16px; font: 700 14px var(--serif); color: var(--ink); background: #fffaf0; box-shadow: inset 0 0 0 1.5px #dcc9a0, 0 1px 3px rgba(0,0,0,.08); white-space: nowrap; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
+.chip[aria-pressed="true"] { color: #fff; background: linear-gradient(#93a06a, #6f7d48); box-shadow: inset 0 0 0 1.5px #c9d19c, 0 2px 4px rgba(0,0,0,.15); }
+.chip .n { font-family: var(--round); font-weight: 500; font-size: 12px; opacity: .75; margin-left: 4px; }
+
+/* お気に入り：右上のしおり */
+.ribbon { position: absolute; right: calc(var(--u) * 18); top: -4px; width: calc(var(--u) * 34); height: calc(var(--u) * 42); background: linear-gradient(#c96a7a, #a94b5c); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); display: grid; place-items: start center; padding-top: calc(var(--u) * 7); color: #fff; }
+.ribbon svg { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+.flour { text-align: center; color: var(--gold); font-size: 18px; letter-spacing: .4em; margin: calc(var(--u) * -2) 0 calc(var(--u) * 10); }
+
+/* アルバム詳細 */
+.coverbig { background: #fffaf0; padding: calc(var(--u) * 8); border-radius: 6px; box-shadow: inset 0 0 0 2px var(--gold2), 0 3px 10px rgba(0,0,0,.18); margin-bottom: calc(var(--u) * 14); }
+.coverbig .cv { aspect-ratio: 4 / 2.6; background: linear-gradient(#f2e6cc, #e7d6b2); border-radius: 3px; overflow: hidden; display: grid; place-items: center; color: #b49870; font: 700 14px var(--serif); }
+.coverbig .cv img { width: 100%; height: 100%; object-fit: cover; }
+.rowbtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: calc(var(--u) * 14); }
+.rowbtns .btn { font-size: 15px; padding: 9px 16px; }
+.count { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 10px; }
+
+/* ---------- 写真詳細 ---------- */
+.dframe { display: flex; flex-direction: column; background: linear-gradient(#fffaf0, #f7ecd8); border-radius: calc(var(--u) * 14); padding: calc(var(--u) * 10) calc(var(--u) * 10) calc(var(--u) * 6);
+  box-shadow: inset 0 0 0 2px #e9d8ae, inset 0 0 0 5px #fffaf0, inset 0 0 0 6px rgba(201,154,62,.45), 0 10px 30px rgba(10,20,60,.35); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.dphoto { flex: 1; position: relative; border-radius: calc(var(--u) * 8); overflow: hidden; background: transparent; display: grid; place-items: center; min-height: calc(var(--u) * 200); }
+.dphoto img { width: 100%; height: auto; max-height: calc(100svh - var(--u) * 230); object-fit: contain; -webkit-user-drag: none; }
+.ddate { text-align: center; font: 700 calc(var(--u) * 22)/1.2 var(--serif); letter-spacing: .04em; padding: calc(var(--u) * 12) 0 calc(var(--u) * 4); font-variant-numeric: tabular-nums; }
+.ddate::after { content: ""; display: block; width: 70%; height: 6px; margin: calc(var(--u) * 6) auto 0; background: radial-gradient(circle, var(--gold) 2px, transparent 3px) center / 12px 6px no-repeat, linear-gradient(var(--gold2), var(--gold2)) center / 100% 1px no-repeat; }
+.dnav { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,250,240,.8); color: var(--ink); cursor: pointer; display: none; }
+@media (pointer: fine) { .dnav { display: grid; place-items: center; } }
+.dnav.p { left: 8px; } .dnav.n { right: 8px; }
+
+/* ---------- 写真追加・アルバム作成・設定 ---------- */
+.sec { display: flex; align-items: center; gap: 8px; font: 700 17px var(--serif); margin: 4px 0 10px; }
+.sec svg { width: 22px; height: 22px; color: var(--ink); }
+.picker { border: 0; width: 100%; cursor: pointer; border-radius: 14px; padding: 10px; background: linear-gradient(#fbeef0, #f7e2e5); box-shadow: inset 0 0 0 1.5px #f0c9cf; min-height: 110px; display: block; }
+.picker .ph0 { display: grid; place-items: center; gap: 4px; color: var(--pink-dk); font: 700 15px var(--serif); padding: 18px 0; }
+.picker .ph0 svg { width: 34px; height: 34px; }
+.pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pv { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.12); display: grid; place-items: center; font-size: 11px; color: var(--muted); text-align: center; padding: 0; }
+.pv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pv .st { position: absolute; right: 4px; bottom: 4px; min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; padding: 0 5px; }
+.pv .st.ok { background: #4f8a4a; } .pv .st.ng { background: var(--danger); } .pv .st.go { background: #c9893a; }
+.pv .x { position: absolute; right: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(40,20,10,.65); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+.pmore { grid-column: 1 / -1; text-align: center; color: var(--pink-dk); font: 700 13px var(--round); }
+.destrow { display: flex; align-items: center; gap: 10px; margin: 18px 0 20px; }
+.destrow .lb { display: flex; align-items: center; gap: 6px; font: 700 17px var(--serif); flex: none; }
+.destrow .lb svg { width: 24px; height: 24px; }
+.prog { height: 8px; border-radius: 4px; background: #f1dcdf; overflow: hidden; margin: 10px 0 4px; }
+.prog i { display: block; height: 100%; background: linear-gradient(90deg, #e58b97, var(--pink-dk)); width: 0; transition: width .2s; }
+.dropzone { margin-top: 14px; border: 2px dashed #e7b8c0; border-radius: 12px; padding: 12px; text-align: center; color: var(--pink-dk); font-size: 13px; }
+body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
+.cbook { position: relative; width: 62%; margin: 6px auto 0; aspect-ratio: 0.72; border-radius: 4px 10px 10px 4px;
+  background: linear-gradient(90deg, #8a4e32 0 11%, #5d321f 11% 12.5%, #f5e6c4 12.5%); box-shadow: inset 0 0 0 2px var(--gold), 0 8px 18px rgba(60,30,10,.35); }
+.cbook .bw { position: absolute; left: 22%; right: 9%; top: 9%; bottom: 13%; border-radius: 6px; overflow: hidden; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--gold2), 0 0 0 5px #fffaf0, 0 0 0 6px var(--gold);
+  background: radial-gradient(circle at 50% 40%, #fffaf0, #f1e1bf); color: #b49870; font: 700 13px var(--serif); text-align: center; }
+.cbook .bw img { width: 100%; height: 100%; object-fit: cover; }
+.cbook::after { content: ""; position: absolute; left: 30%; bottom: -10px; width: 12px; height: 22px; background: #b2384a; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%); }
+.cwrap { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.circ { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; background: #fffaf0; box-shadow: inset 0 0 0 1.5px #d9c28f, 0 2px 4px rgba(0,0,0,.15); color: var(--ink); }
+.circ svg { width: 18px; height: 18px; }
+.strip { display: flex; gap: 6px; overflow-x: auto; padding: 14px 2px 6px; scrollbar-width: thin; }
+.strip button { flex: none; width: 54px; height: 54px; border-radius: 8px; border: 0; padding: 0; overflow: hidden; cursor: pointer; background: #efe4cf; box-shadow: inset 0 0 0 1px #dcc9a0; font: 700 11px var(--serif); color: var(--muted); }
+.strip button[aria-pressed="true"] { box-shadow: 0 0 0 3px #c96a1c; }
+.strip img { width: 100%; height: 100%; object-fit: cover; }
+.srow { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 12px; background: #fffdf7; box-shadow: inset 0 0 0 1.5px #e0cfa8, 0 2px 4px rgba(80,60,20,.08); font: 700 18px var(--serif); margin-bottom: 12px; }
+.srow svg { width: 26px; height: 26px; flex: none; }
+.srow .chev { margin-left: auto; width: 18px; height: 18px; transition: transform .15s; }
+.srow[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.spanel { margin: -4px 0 14px; padding: 12px 14px; border-radius: 10px; background: rgba(255,250,236,.9); box-shadow: inset 0 0 0 1px #eadbb8; display: flex; flex-direction: column; gap: 10px; }
+.meter { height: 12px; border-radius: 6px; background: #ece0c4; overflow: hidden; }
+.meter i { display: block; height: 100%; background: linear-gradient(90deg, #8fae6b, #5d7f42); }
+.big { font: 700 20px var(--serif); }
+
+/* ---------- ログイン ---------- */
+.gate { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(ellipse at 50% 20%, #fff6e0, #f4e0b8); }
+.gate .card { --u: 1px; width: 100%; max-width: 380px; padding: 28px 22px; display: flex; flex-direction: column; gap: 14px; }
+.gate h1 { margin: 0; text-align: center; font: 700 24px var(--serif); letter-spacing: .06em; }
+.gate .logo { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto; box-shadow: 0 4px 12px rgba(120,80,30,.3); }
+.gate p { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* ---------- 小窓（メニュー・確認・編集） ---------- */
+.modal { position: fixed; inset: 0; z-index: 50; background: rgba(30,18,10,.5); display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 600px) { .modal { align-items: center; } }
+.mbox { --u: 1px; width: 100%; max-width: 440px; max-height: 92vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 20px 18px; }
+.mbox h3 { margin: 0; font: 700 19px var(--serif); text-align: center; }
+.mbox .acts { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.menu .mi { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 14px 12px; border-radius: 10px; background: #fffdf7; box-shadow: inset 0 0 0 1px #e8d8b2; font: 700 16px var(--serif); text-decoration: none; color: var(--ink); }
+.menu .mi svg { width: 22px; height: 22px; flex: none; }
+.menu .mi.danger { color: var(--danger); }
+.menu .mi[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+.banner { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #fde7e2; color: #8a2e1e; font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .tile, .book, .btn, .iconbtn { transition: transform .12s, filter .12s; } }
 </style>
 </head>
 <body>
+<div class="app" id="app">
 
 <!-- 設定がまだのとき -->
-<section id="vSetup" class="wrap center" hidden>
-  <div class="card">
-    <h1>設定がまだです</h1>
-    <p>config.js に Supabase の「Project URL」と「Publishable key（anon key）」を貼り付けてから、もう一度公開してください。</p>
-  </div>
+<section id="vSetup" class="gate" hidden>
+  <div class="card"><h1>設定がまだです</h1><p>config.js に Supabase の「Project URL」と「Publishable key（anon key）」を貼り付けてから、もう一度公開してください。</p></div>
 </section>
 
 <!-- ログイン -->
-<section id="vLogin" class="wrap center" hidden>
+<section id="vLogin" class="gate" hidden>
   <form class="card" id="loginForm">
+    <img class="logo" src="icons/icon-192.png" alt="">
     <h1>ふたりの写真フォルダ</h1>
     <p>作成者から受け取ったメールアドレスとパスワードでログインしてください。一度ログインすれば次からは不要です。</p>
-    <label>メールアドレス<input type="email" id="email" autocomplete="username" required></label>
-    <label>パスワード<input type="password" id="password" autocomplete="current-password" required></label>
-    <div class="err" id="loginErr"></div>
-    <button class="btn primary" id="loginBtn" type="submit">ログイン</button>
+    <label class="f">メールアドレス<input class="inp" type="email" id="email" autocomplete="username" required></label>
+    <label class="f">パスワード<input class="inp" type="password" id="password" autocomplete="current-password" required></label>
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn wide" id="loginBtn" type="submit">ログイン</button>
   </form>
 </section>
 
-<!-- 名前の登録（初回だけ） -->
-<section id="vName" class="wrap center" hidden>
+<!-- 呼び名の登録（初回だけ） -->
+<section id="vName" class="gate" hidden>
   <form class="card" id="nameForm">
     <h1>あなたの呼び名</h1>
-    <p>「だれが追加したか」の表示に使います。あとから変えられます。</p>
-    <label>呼び名<input type="text" id="nameInput" maxlength="20" required placeholder="例：たけお"></label>
-    <button class="btn primary" type="submit">はじめる</button>
+    <p>「だれが追加したか」の表示に使います。あとから設定で変えられます。</p>
+    <label class="f">呼び名<input class="inp" type="text" id="nameInput" maxlength="20" required placeholder="例：たけ"></label>
+    <button class="btn wide" type="submit">はじめる</button>
   </form>
 </section>
 
-<!-- メイン画面 -->
-<div id="vMain" hidden>
-<header>
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <h1>ふたりの写真フォルダ</h1>
-        <div class="count" id="count">読み込み中…</div>
-      </div>
-      <div class="top-r">
-        <input type="file" id="fileInput" accept="image/*" multiple hidden>
-        <button class="btn primary" id="addBtn">＋ 写真を追加</button>
-        <div class="me"><span id="meName"></span><button class="linkbtn" id="renameBtn" type="button">名前変更</button><button class="linkbtn" id="logoutBtn" type="button">ログアウト</button></div>
-      </div>
-    </div>
-    <div class="chips" id="chips" role="toolbar" aria-label="フォルダで絞り込み"></div>
+<!-- ホーム -->
+<section id="sHome" class="view" hidden>
+  <h1 class="sr">ふたりの写真フォルダ</h1>
+  <div class="home-art">
+    <button class="hit" style="left:81.6%;top:8.2%;width:7.8%;height:4.8%" data-go="#/settings" aria-label="設定"></button>
+    <button class="hit" style="left:6.9%;top:16.8%;width:42.6%;height:34.1%" data-go="#/photos" aria-label="写真一覧"></button>
+    <button class="hit" style="left:50.2%;top:16.5%;width:43.6%;height:35.2%" data-go="#/albums" aria-label="アルバム"></button>
+    <div class="win l" id="hWinL"></div>
+    <div class="win r" id="hWinR"></div>
+    <button class="hit" style="left:9.8%;top:54%;width:79.9%;height:8.5%" data-go="#/favs" aria-label="お気に入り"></button>
+    <span class="sr">最近追加した写真</span>
+    <button class="win rc" id="hRc0" style="left:9.72%;width:19.68%" aria-label="最近追加した写真 1"></button>
+    <button class="win rc" id="hRc1" style="left:30.9%;width:19.68%" aria-label="最近追加した写真 2"></button>
+    <button class="win rc" id="hRc2" style="left:51.97%;width:19.21%" aria-label="最近追加した写真 3"></button>
+    <button class="hit" style="left:74.1%;top:69.5%;width:17.8%;height:8.7%" data-go="#/new-album" aria-label="アルバムを作成"></button>
+    <button class="hit" style="left:74.1%;top:78.9%;width:17.8%;height:8.7%" id="hAdd" aria-label="写真を追加"></button>
   </div>
-</header>
+</section>
 
-<main>
-  <div class="wrap">
-    <div class="notice" id="status" hidden></div>
-    <div class="drop" id="drop">パソコンでは、ここに写真をドラッグして追加することもできます</div>
-    <div class="grid" id="grid"></div>
-    <div class="empty" id="empty" hidden>
-      <strong>まだ写真がありません</strong>
-      <span>右上の「＋ 写真を追加」から保存すると、ふたりとも同じ写真を見られます。</span>
+<!-- 写真一覧（森のツリーハウス） -->
+<section id="sPhotos" class="view scr" hidden style="--pw:377;--bgc:#637441;--bgimg:url(assets/bg-photos.webp)">
+  <div class="stage" style="--cx:18;--cr:17;--cy:225;--ch:515">
+    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="plaque" style="--x:104;--y:82;--w:172;--h:52"><span>写真一覧</span></h2>
+    <div class="card">
+      <div class="banner" id="dbBanner1" hidden></div>
+      <div class="chips" id="chips" role="toolbar" aria-label="絞り込み"></div>
+      <div class="grid" id="gPhotos"></div>
+      <div class="empty" id="ePhotos" hidden><b>まだ写真がありません</b><span>ホーム右下のカメラのボタンから追加できます。</span></div>
     </div>
   </div>
-</main>
+</section>
+
+<!-- アルバム一覧（宮殿の図書室） -->
+<section id="sAlbums" class="view scr" hidden style="--pw:376;--bgc:#997c75;--bgimg:url(assets/bg-albums.webp)">
+  <div class="stage">
+    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="plaque" style="--x:102;--y:82;--w:170;--h:50"><span>アルバム</span></h2>
+    <div class="shelf" id="shelf"></div>
+    <div style="height:calc(var(--u) * 100)"></div>
+  </div>
+</section>
+
+<!-- お気に入り（ランタンの街） -->
+<section id="sFavs" class="view scr" hidden style="--pw:379;--bgc:#9e656e;--bgimg:url(assets/bg-favs.webp)">
+  <div class="stage" style="--cx:15;--cr:12;--cy:222;--ch:523">
+    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="plaque" style="--x:92;--y:78;--w:190;--h:54"><span>お気に入り</span></h2>
+    <div class="card">
+      <div class="ribbon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></div>
+      <div class="flour" aria-hidden="true">❦</div>
+      <div class="grid" id="gFavs"></div>
+      <div class="empty" id="eFavs" hidden><b>お気に入りはまだありません</b><span>写真を開いて右上の ♡ を押すと、ここに集まります。お気に入りはあなただけに表示されます。</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- アルバム詳細（海底の宮殿） -->
+<section id="sAlbum" class="view scr" hidden style="--pw:373;--bgc:#96c4c9;--bgimg:url(assets/bg-album.webp)">
+  <div class="stage" style="--cx:14;--cr:14;--cy:222;--ch:460">
+    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="plaque" style="--x:90;--y:80;--w:190;--h:54"><span id="albTitle">アルバム</span></h2>
+    <div class="card">
+      <div class="coverbig"><div class="cv" id="albCover"></div></div>
+      <div class="count" id="albCount"></div>
+      <div class="rowbtns">
+        <button class="btn" id="albAdd" type="button">＋ 写真を追加</button>
+        <button class="btn plain" id="albEdit" type="button">名前・表紙</button>
+      </div>
+      <div class="grid" id="gAlbum"></div>
+      <div class="empty" id="eAlbum" hidden><b>このアルバムはまだ空です</b><span>「＋ 写真を追加」から入れられます。</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 写真詳細（氷のお城） -->
+<section id="sPhoto" class="view scr" hidden style="--pw:372;--bgc:#8fa5e1;--bgimg:url(assets/bg-detail.webp)">
+  <div class="stage" style="--cx:10;--cr:10;--cy:124;--ch:568">
+    <button class="iconbtn topbtn l back" style="--ty:43" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <button class="iconbtn topbtn r1" style="--ty:41" id="favBtn" aria-pressed="false" aria-label="お気に入り"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path id="favPath" fill="none" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+    <button class="iconbtn topbtn r2" style="--ty:41" id="moreBtn" aria-haspopup="dialog" aria-label="メニュー"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg></button>
+    <div class="dframe card" id="dFrame">
+      <div class="dphoto"><img id="dImg" alt="">
+        <button class="dnav p" id="dPrev" aria-label="前の写真">‹</button><button class="dnav n" id="dNext" aria-label="次の写真">›</button></div>
+      <div class="ddate" id="dDate"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 写真追加（お菓子工房） -->
+<section id="sAdd" class="view scr" hidden style="--pw:373;--bgc:#e39690;--bgimg:url(assets/bg-add.webp)">
+  <div class="stage" style="--cx:20;--cr:14;--cy:200;--ch:520">
+    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="plaque" style="--x:72;--y:176;--w:230;--h:70"><span>写真追加</span></h2>
+    <div class="card" style="padding-top:calc(var(--u) * 60)">
+      <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>写真を選ぶ</div>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      <button class="picker" id="picker" type="button"></button>
+      <div class="destrow"><span class="lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>保存先</span>
+        <select class="inp" id="destSel" aria-label="保存先"></select></div>
+      <button class="btn wide" id="addGo" type="button" disabled>写真を選んでください</button>
+      <div id="addProg" hidden><div class="prog"><i id="addBar"></i></div><div class="note" id="addMsg" role="status"></div></div>
+      <div class="dropzone" id="dropzone" hidden>パソコンでは、写真をこの画面にドラッグしても追加できます</div>
+    </div>
+  </div>
+</section>
+
+<!-- アルバム作成（飛行船のアトリエ） -->
+<section id="sNew" class="view scr" hidden style="--pw:373;--bgc:#a86933;--bgimg:url(assets/bg-create.webp)">
+  <div class="stage" style="--cx:13;--cr:10;--cy:196;--ch:520">
+    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="plaque" style="--x:68;--y:160;--w:240;--h:74"><span id="newTitle">アルバム作成</span></h2>
+    <form class="card" id="newForm" style="padding-top:calc(var(--u) * 52)">
+      <label class="f"><span class="sec" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>アルバム名</span>
+        <input class="inp" id="newName" maxlength="40" required autocomplete="off" placeholder="例：旅行（40文字まで）"></label>
+      <div class="sec" style="margin-top:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>表紙を選ぶ<span class="note" style="font-family:var(--round)">（なしでもOK）</span></div>
+      <div class="cwrap">
+        <button class="circ" type="button" id="cvPrev" aria-label="前の表紙"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="cbook"><div class="bw" id="cvWin"></div></div>
+        <button class="circ" type="button" id="cvNext" aria-label="次の表紙"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="strip" id="cvStrip" role="listbox" aria-label="表紙にする写真"></div>
+      <div class="err" id="newErr" role="alert"></div>
+      <button class="btn orange wide" id="newGo" type="submit">作成する</button>
+    </form>
+  </div>
+</section>
+
+<!-- 設定（森の時計屋） -->
+<section id="sSettings" class="view scr" hidden style="--pw:371;--bgc:#70542b;--bgimg:url(assets/bg-settings.webp)">
+  <div class="stage" style="--cx:10;--cr:11;--cy:215;--ch:345">
+    <button class="iconbtn topbtn l back" aria-label="戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <h2 class="plaque" style="--x:96;--y:224;--w:180;--h:66"><span>設定</span></h2>
+    <div class="card" style="padding-top:calc(var(--u) * 92)">
+      <button class="srow" id="rowName" aria-expanded="false" aria-controls="pName"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></svg>呼び名<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button>
+      <form class="spanel" id="pName" hidden>
+        <div class="note">いまの呼び名：<b id="curName"></b></div>
+        <input class="inp" id="renameInput" maxlength="20" required aria-label="新しい呼び名">
+        <button class="btn brown" type="submit">保存する</button>
+      </form>
+      <button class="srow" id="rowSize" aria-expanded="false" aria-controls="pSize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>保存容量<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="spanel" id="pSize" hidden aria-live="polite"></div>
+      <button class="srow" id="rowOut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17 8l4 4-4 4"/></svg>ログアウト<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="note" id="meLine" style="text-align:center"></div>
+    </div>
+  </div>
+</section>
+
 </div>
 
-<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="写真の詳細">
-  <div class="panel">
-    <div class="big"><img id="bigImg" alt=""></div>
-    <div class="form">
-      <label>メモ（タイトル・説明）<textarea id="capInput" maxlength="500"></textarea></label>
-      <label>フォルダ<input type="text" id="folderInput" list="folderList" maxlength="40" placeholder="例：旅行、家族、仕事"></label>
-      <datalist id="folderList"></datalist>
-      <div class="meta" id="metaLine"></div>
-      <div class="confirm" id="confirmBox" hidden>
-        <span>この写真を削除しますか？ ふたりとも見られなくなり、元に戻せません。</span>
-        <button class="btn danger" id="confirmDel" type="button">削除する</button>
-        <button class="btn" id="cancelDel" type="button">やめる</button>
-      </div>
-      <div class="actions">
-        <button class="btn danger" id="delBtn" type="button">削除</button>
-        <div class="r">
-          <a class="btn" id="dlBtn" target="_blank" rel="noopener">元の写真を開く</a>
-          <button class="btn" id="closeBtn" type="button">閉じる</button>
-          <button class="btn primary" id="saveBtn" type="button">保存</button>
-        </div>
-      </div>
-    </div>
+<!-- 小窓 -->
+<div class="modal" id="mMenu" hidden role="dialog" aria-modal="true" aria-label="写真のメニュー">
+  <div class="card mbox menu">
+    <button class="mi" id="miEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>メモ・アルバムを編集</button>
+    <a class="mi" id="miOpen" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>元の写真を開く</a>
+    <button class="mi danger" id="miDel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>削除</button>
+    <button class="btn plain" data-close>閉じる</button>
   </div>
 </div>
-
-<div class="toast" id="toast" hidden></div>
+<div class="modal" id="mEdit" hidden role="dialog" aria-modal="true" aria-labelledby="mEditT">
+  <form class="card mbox" id="editForm">
+    <h3 id="mEditT">メモ・アルバムを編集</h3>
+    <label class="f">メモ<textarea class="inp" id="capInput" maxlength="500"></textarea></label>
+    <div class="note" id="capCount" style="text-align:right;margin-top:-8px"></div>
+    <label class="f">アルバム<select class="inp" id="albSel"></select></label>
+    <div class="note" id="metaLine"></div>
+    <div class="acts"><button class="btn plain" type="button" data-close>やめる</button><button class="btn" id="editSave" type="submit">保存する</button></div>
+  </form>
+</div>
+<div class="modal" id="mConfirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="mConfT">
+  <div class="card mbox">
+    <h3 id="mConfT"></h3>
+    <p class="note" id="mConfB" style="margin:0;text-align:center"></p>
+    <div class="acts"><button class="btn plain" type="button" data-close>やめる</button><button class="btn danger" id="mConfOk" type="button"></button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 (() => {
+  "use strict";
   const $ = (id) => document.getElementById(id);
-  const ALL = "__all__", NONE = "__none__", BUCKET = "photos";
+  const BUCKET = "photos", ALL = "all", NONE = "none";
   const cfg = window.APP_CONFIG || {};
-  let sb = null, me = null, myName = "";
-  let photos = [], filter = ALL, current = null, channel = null;
-  const urlCache = new Map(); // path -> {url, exp}
+  const LIMIT_MB = Number(cfg.STORAGE_LIMIT_MB) || 1024;
+  let sb = null, me = null, myName = "", channel = null, loaded = false, dbOld = false;
+  let photos = [], albums = [], favs = new Set();
+  const urlCache = new Map(); // 保存場所 → {url, exp}
 
-  const show = (id) => { for (const v of ["vSetup", "vLogin", "vName", "vMain"]) $(v).hidden = v !== id; };
-  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 2600); }
-  function status(msg, warn) { const s = $("status"); if (!msg) { s.hidden = true; return; } s.textContent = msg; s.className = "notice" + (warn ? " warn" : ""); s.hidden = false; }
-  const fmtDate = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+  // ---------- 小物 ----------
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 2800); }
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`; };
+  const ymdhm = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${ymd(iso)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const photoById = (id) => photos.find((p) => p.id === id);
+  const albumById = (id) => albums.find((a) => a.id === id);
+  const thumbOf = (p) => p && (p.thumb_path || p.path);
+  const fmtBytes = (b) => b >= 1024 ** 3 ? (b / 1024 ** 3).toFixed(2) + " GB" : b >= 1024 ** 2 ? (b / 1024 ** 2).toFixed(1) + " MB" : Math.max(0, Math.round(b / 1024)) + " KB";
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID()
+    : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
 
   // ---------- 起動 ----------
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then((r) => r.update && r.update()).catch(() => {});
+  const views = ["vSetup", "vLogin", "vName", "sHome", "sPhotos", "sAlbums", "sFavs", "sAlbum", "sPhoto", "sAdd", "sNew", "sSettings"];
+  const show = (id) => { for (const v of views) $(v).hidden = v !== id; };
   if (!cfg.SUPABASE_URL || !cfg.SUPABASE_KEY || !window.supabase) { show("vSetup"); return; }
   sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  if (!history.state || typeof history.state.d !== "number") history.replaceState({ d: 0 }, "", location.hash || "#/");
 
-  sb.auth.getSession().then(({ data }) => route(data.session));
-  sb.auth.onAuthStateChange((ev, session) => { if (ev === "SIGNED_OUT" || ev === "SIGNED_IN") setTimeout(() => route(session), 0); });
+  sb.auth.getSession().then(({ data }) => gate(data.session));
+  sb.auth.onAuthStateChange((ev, session) => { if (ev === "SIGNED_OUT" || ev === "SIGNED_IN") setTimeout(() => gate(session), 0); });
 
-  async function route(session) {
-    if (!session) { me = null; if (channel) { sb.removeChannel(channel); channel = null; } show("vLogin"); return; }
+  async function gate(session) {
+    if (!session) {
+      me = null; loaded = false; photos = []; albums = []; favs = new Set(); urlCache.clear();
+      if (channel) { sb.removeChannel(channel); channel = null; }
+      show("vLogin"); return;
+    }
     me = session.user;
     myName = (me.user_metadata && me.user_metadata.name) || "";
     if (!myName) { show("vName"); return; }
-    $("meName").textContent = myName + " でログイン中";
-    show("vMain");
-    if (!channel) { await load(); subscribe(); }
+    if (!loaded) {
+      if (!gate.p) gate.p = (async () => { show("sHome"); renderHome(); await loadAll(); if (!channel) subscribe(); })();
+      await gate.p; gate.p = null;
+    }
+    route();
   }
 
-  // ---------- ログイン ----------
+  // ---------- ログイン・呼び名 ----------
   $("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("loginErr").textContent = ""; $("loginBtn").disabled = true;
@@ -250,135 +499,395 @@ input[type=email], input[type=password] { font: inherit; font-size: 1rem; color:
       $("loginErr").textContent = /invalid login credentials/i.test(m) ? "メールアドレスかパスワードが違います。"
         : /fetch|network|load failed/i.test(m) ? "通信できませんでした。電波を確認するか、Safari / Chrome で開き直してください。"
         : "ログインできませんでした（" + m + "）";
-    }
+    } else { history.replaceState({ d: 0 }, "", "#/"); }
   });
   $("nameForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = $("nameInput").value.trim(); if (!name) return;
     const { data, error } = await sb.auth.updateUser({ data: { name } });
     if (error) { toast("保存できませんでした"); return; }
-    route({ user: data.user });
+    gate({ user: data.user });
   });
-  $("renameBtn").onclick = () => { $("nameInput").value = myName; show("vName"); };
-  $("logoutBtn").onclick = () => sb.auth.signOut();
 
   // ---------- 読み込み・同期 ----------
-  async function load() {
-    const { data, error } = await sb.from("photos").select("*").order("created_at", { ascending: false });
-    if (error) { status("写真を読み込めませんでした。通信状況を確認してください。", true); $("count").textContent = ""; return; }
-    photos = data || [];
-    await signUrls(photos.flatMap(p => [p.thumb_path || p.path]));
-    status(""); render();
+  async function loadAll() {
+    const [rp, ra, rf] = await Promise.all([
+      sb.from("photos").select("*").order("created_at", { ascending: false }),
+      sb.from("albums").select("*").order("created_at", { ascending: true }),
+      sb.from("favorites").select("photo_id"),
+    ]);
+    if (rp.error) { toast("写真を読み込めませんでした。通信状況を確認してください"); return; }
+    photos = rp.data || [];
+    dbOld = !!ra.error;
+    albums = ra.error ? [] : (ra.data || []);
+    favs = new Set(rf.error ? [] : (rf.data || []).map((r) => r.photo_id));
+    loaded = true;
+  }
+  let reloadT = null;
+  function scheduleReload() {
+    clearTimeout(reloadT);
+    reloadT = setTimeout(async () => { await loadAll(); refreshView(); }, 400);
   }
   function subscribe() {
-    channel = sb.channel("photos-changes")
-      .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, () => { clearTimeout(subscribe._t); subscribe._t = setTimeout(load, 400); })
+    channel = sb.channel("photo-folder-changes")
+      .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, scheduleReload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "albums" }, scheduleReload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "favorites" }, scheduleReload)
       .subscribe();
   }
-  // アプリに戻ってきたときにも最新にする
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && me && myName) load(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && me && myName && loaded) scheduleReload(); });
 
   async function signUrls(paths) {
     const now = Date.now();
-    const need = [...new Set(paths.filter(Boolean))].filter(p => { const c = urlCache.get(p); return !c || c.exp < now + 5 * 60e3; });
-    if (!need.length) return;
-    const { data } = await sb.storage.from(BUCKET).createSignedUrls(need, 3600);
-    for (const r of data || []) if (r.signedUrl) urlCache.set(r.path, { url: r.signedUrl, exp: now + 3600e3 });
+    const need = [...new Set(paths.filter(Boolean))].filter((p) => { const c = urlCache.get(p); return !c || c.exp < now + 5 * 60e3; });
+    for (let i = 0; i < need.length; i += 100) {
+      const { data } = await sb.storage.from(BUCKET).createSignedUrls(need.slice(i, i + 100), 3600);
+      for (const r of data || []) if (r.signedUrl) urlCache.set(r.path, { url: r.signedUrl, exp: now + 3600e3 });
+    }
   }
   const urlOf = (p) => (urlCache.get(p) || {}).url || "";
-
-  // ---------- 表示 ----------
-  function folders() {
-    const m = new Map();
-    for (const p of photos) { const f = (p.folder || "").trim(); if (f) m.set(f, (m.get(f) || 0) + 1); }
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "ja"));
+  // data-img="保存場所" を持つ要素に、必要な分だけ画像を入れる
+  async function fillImgs(root) {
+    const nodes = [...root.querySelectorAll("[data-img]")];
+    if (!nodes.length) return;
+    await signUrls(nodes.map((n) => n.dataset.img));
+    for (const n of nodes) {
+      const u = urlOf(n.dataset.img);
+      if (!u) { n.textContent = "表示できません"; continue; }
+      let img = n.querySelector("img");
+      if (!img) { img = el("img"); img.alt = n.dataset.alt || ""; img.loading = "lazy"; img.decoding = "async"; img.onerror = () => { n.textContent = "表示できません"; }; n.textContent = ""; n.appendChild(img); }
+      if (img.getAttribute("src") !== u) img.src = u;
+    }
   }
-  function renderChips() {
+  function setImg(node, p, emptyText) {
+    node.textContent = "";
+    if (p) { node.dataset.img = thumbOf(p); node.dataset.alt = p.caption || "写真"; const old = urlOf(thumbOf(p)); if (old) { const i = el("img"); i.alt = node.dataset.alt; i.src = old; node.appendChild(i); } }
+    else { delete node.dataset.img; node.appendChild(el("span", "none", emptyText || "")); }
+  }
+
+  // ---------- 画面の移動（戻る操作・スクロール位置の記憶） ----------
+  const scrollMap = new Map();
+  let curKey = null, fwd = false, ctxIds = null;
+  function go(hash, opt = {}) {
+    if (opt.replace) history.replaceState({ d: (history.state && history.state.d) || 0 }, "", hash);
+    else { history.pushState({ d: ((history.state && history.state.d) || 0) + 1 }, "", hash); fwd = true; }
+    route();
+  }
+  function back() { if (history.state && history.state.d > 0) history.back(); else go("#/", { replace: true }); }
+  window.addEventListener("popstate", () => route());
+  let scrollRaf = 0;
+  window.addEventListener("scroll", () => { if (scrollRaf) return; scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; if (curKey) scrollMap.set(curKey, window.scrollY); }); }, { passive: true });
+  function parseHash() {
+    const h = location.hash.replace(/^#\/?/, "");
+    const [path, qs] = h.split("?");
+    const parts = path.split("/").filter(Boolean);
+    return { name: parts[0] || "", id: parts[1] ? decodeURIComponent(parts[1]) : "", q: new URLSearchParams(qs || "") };
+  }
+  function route() {
+    if (!me || !myName) return;
+    const r = parseHash(), key = location.hash || "#/";
+    const restore = fwd ? 0 : (scrollMap.get(key) || 0);
+    fwd = false; curKey = null;
+    closeModals();
+    const map = { "": [ "sHome", renderHome ], photos: [ "sPhotos", renderPhotos ], albums: [ "sAlbums", renderAlbums ], favs: [ "sFavs", renderFavs ],
+      album: [ "sAlbum", renderAlbum ], photo: [ "sPhoto", renderPhoto ], add: [ "sAdd", renderAdd ], "new-album": [ "sNew", renderNew ], "edit-album": [ "sNew", renderNew ], settings: [ "sSettings", renderSettings ] };
+    const [view, fn] = map[r.name] || map[""];
+    show(view);
+    fn(r, true);
+    window.scrollTo(0, restore);
+    requestAnimationFrame(() => { window.scrollTo(0, restore); curKey = key; });
+  }
+  // データ更新時：今の画面を描き直す（入力中の画面はそのまま）
+  function refreshView() {
+    if (!me || !myName) return;
+    const r = parseHash();
+    if (["add", "new-album", "edit-album", "settings"].includes(r.name)) { if (r.name === "add") renderDest(); return; }
+    const y = window.scrollY;
+    ({ "": renderHome, photos: renderPhotos, albums: renderAlbums, favs: renderFavs, album: renderAlbum, photo: renderPhoto }[r.name] || renderHome)(r, false);
+    window.scrollTo(0, y);
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-go]"); if (t) { e.preventDefault(); go(t.dataset.go); return; }
+    if (e.target.closest(".back")) { e.preventDefault(); back(); }
+  });
+
+  // ---------- ホーム ----------
+  function albumCover(a) {
+    const c = a.cover_photo_id && photoById(a.cover_photo_id);
+    return c || photos.find((p) => p.album_id === a.id) || null;
+  }
+  function renderHome() {
+    setImg($("hWinL"), photos[0], photos.length ? "" : "写真なし");
+    // アルバムの本：表紙のあるアルバム（なければアルバム内の最新写真）
+    let rp = null;
+    for (const a of [...albums].reverse()) { rp = albumCover(a); if (rp) break; }
+    setImg($("hWinR"), rp, "アルバム");
+    for (let i = 0; i < 3; i++) {
+      const b = $("hRc" + i), p = photos[i];
+      setImg(b, p, "");
+      b.disabled = !p; b.onclick = p ? () => openPhoto(p.id, photos.map((x) => x.id)) : null;
+      b.setAttribute("aria-label", p ? `最近追加した写真 ${i + 1}（${ymd(p.created_at)}）` : "まだ写真がありません");
+    }
+    fillImgs($("sHome"));
+  }
+  $("hAdd").onclick = () => go("#/add");
+
+  // ---------- 写真の並び（2列） ----------
+  function tiles(container, list, polar) {
+    container.textContent = "";
+    const ids = list.map((p) => p.id);
+    for (const p of list) {
+      const t = el("button", "tile" + (polar ? " polar" : "")); t.type = "button";
+      t.setAttribute("aria-label", (p.caption ? p.caption + "、" : "") + ymd(p.created_at));
+      const ph = el("div", "ph"); ph.dataset.img = thumbOf(p); ph.dataset.alt = "";
+      const u = urlOf(thumbOf(p)); if (u) { const i = el("img"); i.alt = ""; i.loading = "lazy"; i.src = u; ph.appendChild(i); }
+      t.appendChild(ph);
+      t.onclick = () => openPhoto(p.id, ids);
+      container.appendChild(t);
+    }
+    fillImgs(container);
+  }
+  function openPhoto(id, ids) { ctxIds = ids; try { sessionStorage.setItem("ctx", JSON.stringify(ids)); } catch (e) {} go("#/photo/" + encodeURIComponent(id)); }
+
+  // 写真一覧
+  function renderPhotos(r) {
+    const f = r.q.get("f") || ALL;
+    $("dbBanner1").hidden = !dbOld; $("dbBanner1").textContent = "データベースの更新（アルバム機能）がまだのため、アルバムでの絞り込みは使えません。";
     const box = $("chips"); box.textContent = "";
-    const fs = folders(), none = photos.filter(p => !(p.folder || "").trim()).length;
-    const items = [[ALL, "すべて", photos.length], ...fs.map(([f, n]) => [f, f, n])];
-    if (fs.length && none) items.push([NONE, "未分類", none]);
-    if (filter !== ALL && !items.some(i => i[0] === filter)) filter = ALL;
-    for (const [key, label, n] of items) {
-      const b = document.createElement("button"); b.className = "chip"; b.type = "button";
-      b.setAttribute("aria-pressed", String(filter === key)); b.textContent = label;
-      const s = document.createElement("span"); s.className = "n"; s.textContent = n; b.appendChild(s);
-      b.onclick = () => { filter = key; render(); };
+    const none = photos.filter((p) => !p.album_id).length;
+    const items = [[ALL, "すべて", photos.length], [NONE, "未分類", none], ...albums.map((a) => [a.id, a.name, photos.filter((p) => p.album_id === a.id).length])];
+    const cur = items.some((i) => i[0] === f) ? f : ALL;
+    for (const [k, label, n] of items) {
+      const b = el("button", "chip", label); b.type = "button"; b.setAttribute("aria-pressed", String(k === cur));
+      b.appendChild(el("span", "n", n));
+      b.onclick = () => { go("#/photos?f=" + encodeURIComponent(k), { replace: true }); };
       box.appendChild(b);
     }
-    const dl = $("folderList"); dl.textContent = "";
-    for (const [f] of fs) { const o = document.createElement("option"); o.value = f; dl.appendChild(o); }
+    const list = photos.filter((p) => cur === ALL || (cur === NONE ? !p.album_id : p.album_id === cur));
+    tiles($("gPhotos"), list, true);
+    $("ePhotos").hidden = list.length > 0;
+    $("ePhotos").querySelector("b").textContent = photos.length ? "この絞り込みの写真はありません" : "まだ写真がありません";
+    const pressed = box.querySelector('[aria-pressed="true"]'); if (pressed && pressed.scrollIntoView && cur !== ALL) pressed.scrollIntoView({ block: "nearest", inline: "center" });
   }
-  function render() {
-    renderChips();
-    $("count").textContent = `${photos.length} 枚の写真`;
-    const list = photos.filter(p => filter === ALL ? true : filter === NONE ? !(p.folder || "").trim() : (p.folder || "").trim() === filter);
-    const grid = $("grid"); grid.textContent = "";
-    $("empty").hidden = photos.length > 0;
-    for (const p of list) {
-      const t = document.createElement("button"); t.className = "tile"; t.type = "button";
-      const ph = document.createElement("div"); ph.className = "ph";
-      const u = urlOf(p.thumb_path || p.path);
-      if (u) { const img = document.createElement("img"); img.loading = "lazy"; img.alt = p.caption || "写真"; img.src = u; img.onerror = () => { ph.textContent = "表示できません"; }; ph.appendChild(img); }
-      else ph.textContent = "読み込み中";
-      const cap = document.createElement("div"); cap.className = "cap";
-      const b = document.createElement("b"); b.textContent = p.caption || "（メモなし）";
-      const s = document.createElement("span"); s.textContent = [p.folder, fmtDate(p.created_at)].filter(Boolean).join(" ・ ");
-      cap.append(b, s); t.append(ph, cap);
-      t.onclick = () => openSheet(p.id);
-      grid.appendChild(t);
+
+  // アルバム一覧（本棚）
+  function renderAlbums() {
+    const s = $("shelf"); s.textContent = "";
+    if (!albums.length) {
+      const e = el("div", "empty"); e.append(el("b", null, "アルバムはまだありません"), el("span", null, dbOld ? "データベースの更新（アルバム機能）がまだです。" : "ホーム右下の「写真を重ねたボタン」から作成できます。"));
+      s.appendChild(e); return;
     }
-    if (current && !$("sheet").hidden) {
-      const p = photos.find(x => x.id === current);
-      if (!p) { closeSheet(); toast("この写真は削除されました"); } else fillMeta(p);
+    for (const a of albums) {
+      const n = photos.filter((p) => p.album_id === a.id).length;
+      const b = el("button", "book"); b.type = "button"; b.setAttribute("aria-label", `${a.name}（${n}枚）`);
+      const inner = el("span", "inner"), w = el("span", "bw");
+      setImg(w, albumCover(a), "表紙なし");
+      inner.append(w, el("span", "nm", a.name), el("span", "ct", n + "枚"));
+      b.appendChild(inner);
+      b.onclick = () => go("#/album/" + encodeURIComponent(a.id));
+      s.appendChild(b);
+    }
+    fillImgs(s);
+  }
+
+  // お気に入り（自分の分だけ）
+  function renderFavs() {
+    const list = photos.filter((p) => favs.has(p.id));
+    tiles($("gFavs"), list, false);
+    $("eFavs").hidden = list.length > 0;
+  }
+
+  // アルバム詳細
+  function renderAlbum(r) {
+    const a = albumById(r.id);
+    if (!a) { if (loaded) { toast("このアルバムは見つかりませんでした"); go("#/albums", { replace: true }); } return; }
+    $("albTitle").textContent = a.name;
+    const list = photos.filter((p) => p.album_id === a.id);
+    const cv = $("albCover"); setImg(cv, albumCover(a), "表紙なし"); fillImgs(cv.parentNode);
+    $("albCount").textContent = `${list.length}枚`;
+    tiles($("gAlbum"), list, false);
+    $("eAlbum").hidden = list.length > 0;
+    $("albAdd").onclick = () => go("#/add?album=" + encodeURIComponent(a.id));
+    $("albEdit").onclick = () => go("#/edit-album/" + encodeURIComponent(a.id));
+  }
+
+  // ---------- 写真詳細 ----------
+  let curPhoto = null;
+  function ctxList() {
+    if (!ctxIds) { try { ctxIds = JSON.parse(sessionStorage.getItem("ctx") || "null"); } catch (e) {} }
+    const ids = (ctxIds || []).filter((id) => photoById(id));
+    return ids.length ? ids : photos.map((p) => p.id);
+  }
+  async function renderPhoto(r, first) {
+    const p = photoById(r.id);
+    if (!p) { if (loaded) { toast("この写真は削除されました"); back(); } return; }
+    const changed = curPhoto !== p.id; curPhoto = p.id;
+    const img = $("dImg");
+    $("dDate").textContent = ymd(p.created_at);
+    img.alt = p.caption || "写真";
+    setFav(favs.has(p.id));
+    const ids = ctxList(), i = ids.indexOf(p.id);
+    $("dPrev").hidden = i <= 0; $("dNext").hidden = i < 0 || i >= ids.length - 1;
+    if (changed || !img.getAttribute("src")) {
+      const t = urlOf(thumbOf(p)); if (t) img.src = t; else img.removeAttribute("src");
+      await signUrls([thumbOf(p), p.path]);
+      if (curPhoto !== p.id) return;
+      const u = urlOf(p.path) || urlOf(thumbOf(p)); if (u) img.src = u;
     }
   }
-  function fillMeta(p) {
-    const parts = [`追加：${p.added_name || "だれか"}（${fmtDate(p.created_at)}）`];
-    if (p.updated_at && p.updated_name && new Date(p.updated_at) - new Date(p.created_at) > 2000) parts.push(`最終編集：${p.updated_name}（${fmtDate(p.updated_at)}）`);
+  function setFav(on) {
+    $("favBtn").classList.toggle("on", on); $("favBtn").setAttribute("aria-pressed", String(on));
+    $("favPath").setAttribute("fill", on ? "currentColor" : "none");
+    $("favBtn").setAttribute("aria-label", on ? "お気に入りを解除" : "お気に入りに登録");
+  }
+  function step(dir) {
+    const ids = ctxList(), i = ids.indexOf(curPhoto), j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    go("#/photo/" + encodeURIComponent(ids[j]), { replace: true });
+  }
+  $("dPrev").onclick = () => step(-1); $("dNext").onclick = () => step(1);
+  document.addEventListener("keydown", (e) => {
+    if ($("sPhoto").hidden || !$("mMenu").hidden || !$("mEdit").hidden || !$("mConfirm").hidden) return;
+    if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1); else if (e.key === "Escape") back();
+  });
+  (() => { // 左右スワイプ
+    let x0 = null, y0 = 0, t0 = 0;
+    const f = $("dFrame");
+    f.addEventListener("touchstart", (e) => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+    f.addEventListener("touchend", (e) => {
+      if (x0 == null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - t0 < 800) step(dx < 0 ? 1 : -1);
+    });
+  })();
+  $("favBtn").onclick = async () => {
+    const id = curPhoto; if (!id) return;
+    const on = !favs.has(id);
+    if (on) favs.add(id); else favs.delete(id);
+    setFav(on);
+    const { error } = on ? await sb.from("favorites").insert({ photo_id: id, user_id: me.id })
+                         : await sb.from("favorites").delete().eq("photo_id", id).eq("user_id", me.id);
+    if (error) {
+      if (on) favs.delete(id); else favs.add(id);
+      if (curPhoto === id) setFav(!on);
+      toast(on ? "お気に入りに登録できませんでした" : "お気に入りを解除できませんでした");
+    }
+  };
+
+  // メニュー
+  function openModal(id) { $(id).hidden = false; const f = $(id).querySelector("button, a, input, textarea, select"); if (f) f.focus(); }
+  function closeModals() { for (const m of ["mMenu", "mEdit", "mConfirm"]) $(m).hidden = true; }
+  for (const m of ["mMenu", "mEdit", "mConfirm"]) $(m).addEventListener("click", (e) => { if (e.target === $(m) || e.target.closest("[data-close]")) $(m).hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
+  $("moreBtn").onclick = async () => {
+    const p = photoById(curPhoto); if (!p) return;
+    const o = $("miOpen"); const u = urlOf(p.path);
+    if (u) { o.href = u; o.removeAttribute("aria-disabled"); } else { o.removeAttribute("href"); o.setAttribute("aria-disabled", "true"); }
+    openModal("mMenu");
+    if (!u) { await signUrls([p.path]); if (urlOf(p.path)) { o.href = urlOf(p.path); o.removeAttribute("aria-disabled"); } }
+  };
+  $("miOpen").addEventListener("click", () => { setTimeout(() => { $("mMenu").hidden = true; }, 0); });
+  function albumOptions(sel, value) {
+    sel.textContent = "";
+    const o0 = el("option", null, "未分類"); o0.value = ""; sel.appendChild(o0);
+    for (const a of albums) { const o = el("option", null, a.name); o.value = a.id; sel.appendChild(o); }
+    sel.value = value || "";
+  }
+  $("miEdit").onclick = () => {
+    const p = photoById(curPhoto); if (!p) return;
+    $("mMenu").hidden = true;
+    $("capInput").value = p.caption || "";
+    $("capCount").textContent = `${$("capInput").value.length} / 500`;
+    albumOptions($("albSel"), p.album_id);
+    $("albSel").disabled = dbOld;
+    const parts = [`追加：${p.added_name || "だれか"}（${ymdhm(p.created_at)}）`];
+    if (p.updated_at && p.updated_name && new Date(p.updated_at) - new Date(p.created_at) > 2000) parts.push(`最終編集：${p.updated_name}（${ymdhm(p.updated_at)}）`);
     $("metaLine").textContent = parts.join("　");
-  }
-  async function openSheet(id) {
-    const p = photos.find(x => x.id === id); if (!p) return;
-    current = id;
-    $("bigImg").src = urlOf(p.thumb_path || p.path);
-    $("bigImg").alt = p.caption || "写真";
-    $("capInput").value = p.caption || ""; $("folderInput").value = p.folder || "";
-    fillMeta(p); $("confirmBox").hidden = true; $("dlBtn").removeAttribute("href");
-    $("sheet").hidden = false;
-    await signUrls([p.path]);
-    if (current === id) { $("bigImg").src = urlOf(p.path); $("dlBtn").href = urlOf(p.path); }
-  }
-  function closeSheet() { $("sheet").hidden = true; current = null; $("bigImg").src = ""; }
-  $("closeBtn").onclick = closeSheet;
-  $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
-
-  // ---------- 編集・削除 ----------
-  $("saveBtn").onclick = async () => {
-    if (!current) return;
-    $("saveBtn").disabled = true;
-    const { error } = await sb.from("photos").update({
-      caption: $("capInput").value.trim(), folder: $("folderInput").value.trim(),
-      updated_name: myName, updated_at: new Date().toISOString()
-    }).eq("id", current);
-    $("saveBtn").disabled = false;
+    openModal("mEdit");
+  };
+  $("capInput").addEventListener("input", () => { $("capCount").textContent = `${$("capInput").value.length} / 500`; });
+  $("editForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = curPhoto; if (!id) return;
+    const patch = { caption: $("capInput").value.trim().slice(0, 500), updated_name: myName, updated_at: new Date().toISOString() };
+    if (!dbOld) patch.album_id = $("albSel").value || null;
+    $("editSave").disabled = true;
+    const { error } = await sb.from("photos").update(patch).eq("id", id);
+    $("editSave").disabled = false;
     if (error) { toast("保存できませんでした。もう一度お試しください"); return; }
-    toast("保存しました"); closeSheet(); load();
-  };
-  $("delBtn").onclick = () => { $("confirmBox").hidden = false; };
-  $("cancelDel").onclick = () => { $("confirmBox").hidden = true; };
-  $("confirmDel").onclick = async () => {
-    const p = photos.find(x => x.id === current); if (!p) return;
-    $("confirmDel").disabled = true;
-    const { error } = await sb.from("photos").delete().eq("id", p.id);
-    if (!error) await sb.storage.from(BUCKET).remove([p.path, p.thumb_path].filter(Boolean));
-    $("confirmDel").disabled = false;
-    if (error) { toast("削除できませんでした"); return; }
-    toast("削除しました"); closeSheet(); load();
+    const p = photoById(id); if (p) Object.assign(p, patch);
+    $("mEdit").hidden = true; toast("保存しました"); scheduleReload();
+  });
+  function confirmBox(title, body, okText, onOk) {
+    $("mConfT").textContent = title; $("mConfB").textContent = body; $("mConfOk").textContent = okText;
+    $("mConfOk").onclick = async () => { $("mConfOk").disabled = true; try { await onOk(); } finally { $("mConfOk").disabled = false; } };
+    openModal("mConfirm");
+  }
+  $("miDel").onclick = () => {
+    const p = photoById(curPhoto); if (!p) return;
+    $("mMenu").hidden = true;
+    confirmBox("この写真を削除しますか？", "ふたりとも見られなくなり、元に戻せません。", "削除する", async () => {
+      const { error } = await sb.from("photos").delete().eq("id", p.id);
+      if (error) { toast("削除できませんでした"); return; }
+      await sb.storage.from(BUCKET).remove([p.path, p.thumb_path].filter(Boolean));
+      photos = photos.filter((x) => x.id !== p.id); favs.delete(p.id);
+      $("mConfirm").hidden = true; toast("削除しました"); back(); scheduleReload();
+    });
   };
 
-  // ---------- 追加 ----------
+  // ---------- 写真追加 ----------
+  let addItems = [], adding = false, addDest = "";
+  function renderAdd(r) {
+    if (!adding) {
+      const want = r.q.get("album") || "";
+      addDest = albumById(want) ? want : "";
+      for (const it of addItems) if (it.url) URL.revokeObjectURL(it.url);
+      addItems = (pendingDrop || []).map(newItem); pendingDrop = null;
+    }
+    renderDest(); renderPicker();
+    $("dropzone").hidden = !window.matchMedia("(pointer: fine)").matches;
+  }
+  function renderDest() { albumOptions($("destSel"), addDest); $("destSel").disabled = adding || dbOld; }
+  $("destSel").onchange = () => { addDest = $("destSel").value; };
+  function newItem(file) { return { file, url: URL.createObjectURL(file), st: "wait", key: null, upFull: false, upThumb: false, thumb: null }; }
+  function renderPicker() {
+    const pk = $("picker"); pk.textContent = "";
+    if (!addItems.length) {
+      const d = el("span", "ph0");
+      d.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>';
+      d.appendChild(el("span", null, "ここを押して写真を選ぶ（複数OK）"));
+      pk.appendChild(d); pk.setAttribute("aria-label", "写真を選ぶ");
+    } else {
+      const g = el("span", "pgrid");
+      addItems.forEach((it, i) => {
+        const v = el("span", "pv");
+        const img = el("img"); img.alt = ""; img.src = it.url; img.onerror = () => { img.remove(); v.prepend(document.createTextNode(it.file.name)); };
+        v.appendChild(img);
+        if (it.st !== "wait") v.appendChild(el("span", "st " + it.st, it.st === "ok" ? "✓" : it.st === "ng" ? "!" : "…"));
+        if (!adding && it.st !== "ok") {
+          const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "この写真を外す");
+          x.onclick = (e) => { e.stopPropagation(); URL.revokeObjectURL(it.url); addItems.splice(i, 1); renderPicker(); };
+          v.appendChild(x);
+        }
+        g.appendChild(v);
+      });
+      if (!adding) g.appendChild(el("span", "pmore", "＋ ほかの写真も選ぶ"));
+      pk.appendChild(g); pk.setAttribute("aria-label", `${addItems.length}枚を選択中。押すと写真を追加で選べます`);
+    }
+    const todo = addItems.filter((it) => it.st !== "ok").length, failed = addItems.some((it) => it.st === "ng");
+    const btn = $("addGo");
+    btn.disabled = adding || !todo;
+    btn.textContent = adding ? "保存中…" : !addItems.length ? "写真を選んでください" : !todo ? "保存しました" : failed ? `失敗した${todo}枚を再試行` : `${todo}枚を追加`;
+  }
+  $("picker").onclick = () => { if (!adding) $("fileInput").click(); };
+  $("fileInput").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
+  function addFiles(list) {
+    const files = [...list].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    if (!files.length) { toast("写真のファイルを選んでください"); return; }
+    addItems = addItems.filter((it) => it.st !== "ok").concat(files.map(newItem));
+    $("addProg").hidden = true;
+    renderPicker();
+  }
   async function resize(file, max, quality) {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -386,45 +895,158 @@ input[type=email], input[type=password] { font: inherit; font-size: 1rem; color:
     c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     if (bmp.close) bmp.close();
-    return await new Promise(r => c.toBlob(r, "image/jpeg", quality));
+    return await new Promise((r) => c.toBlob(r, "image/jpeg", quality));
   }
-  async function uploadFiles(fileList) {
-    const files = [...fileList].filter(f => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
-    if (!files.length) return;
-    $("addBtn").disabled = true;
-    const folder = (filter !== ALL && filter !== NONE) ? filter : "";
-    let done = 0, failed = 0;
-    for (const f of files) {
-      status(`保存中… ${done + failed + 1} / ${files.length} 枚目（アプリを閉じずにお待ちください）`);
-      try {
-        let full, thumb;
-        try { full = await resize(f, 2400, 0.86); thumb = await resize(f, 600, 0.8); } catch (e) { full = f; thumb = null; }
-        if (!full) full = f;
-        const key = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)}`;
-        const path = key + ".jpg", tpath = thumb ? key + "_s.jpg" : null;
-        const up = await sb.storage.from(BUCKET).upload(path, full, { contentType: full.type || "image/jpeg" });
-        if (up.error) throw up.error;
-        if (thumb) { const ut = await sb.storage.from(BUCKET).upload(tpath, thumb, { contentType: "image/jpeg" }); if (ut.error) thumb = null; }
-        const { error } = await sb.from("photos").insert({ path, thumb_path: thumb ? tpath : null, folder, added_name: myName, updated_name: myName });
-        if (error) throw error;
-        done++;
-      } catch (e) {
-        failed++;
-        if (String(e && e.message).match(/exceeded|quota|size/i)) { toast("保存容量がいっぱいか、写真が大きすぎます"); }
-      }
+  const already = (err) => /exist|duplicate/i.test(String(err && (err.message || err.error || err.statusCode)));
+  // 1枚ずつ保存。途中まで成功した分（ファイル・記録）は覚えておき、再試行で重ねて保存しない
+  async function saveOne(it, albumId) {
+    if (!it.key) it.key = `${new Date().toISOString().slice(0, 7)}/${uuid()}`;
+    const path = it.key + ".jpg", tpath = it.key + "_s.jpg";
+    if (!it.upFull) {
+      let full = null;
+      try { full = await resize(it.file, 2400, 0.86); it.thumb = await resize(it.file, 600, 0.8); } catch (e) { full = null; }
+      const up = await sb.storage.from(BUCKET).upload(path, full || it.file, { contentType: (full && full.type) || it.file.type || "image/jpeg" });
+      if (up.error && !already(up.error)) throw up.error;
+      it.upFull = true;
     }
-    status(failed ? `${done} 枚保存しました（${failed} 枚は保存できませんでした）` : "", !!failed);
-    if (done) toast(`${done} 枚保存しました`);
-    $("addBtn").disabled = false; $("fileInput").value = "";
-    load();
+    if (!it.upThumb && it.thumb) {
+      const ut = await sb.storage.from(BUCKET).upload(tpath, it.thumb, { contentType: "image/jpeg" });
+      it.upThumb = !ut.error || already(ut.error);
+    }
+    const row = { id: it.rowId || (it.rowId = uuid()), path, thumb_path: it.upThumb ? tpath : null, added_name: myName, updated_name: myName };
+    if (!dbOld) row.album_id = albumId || null;
+    const { error } = await sb.from("photos").insert(row);
+    if (error && !(error.code === "23505")) throw error; // 23505 = 前回すでに記録済み
   }
-  $("addBtn").onclick = () => $("fileInput").click();
-  $("fileInput").onchange = (e) => uploadFiles(e.target.files);
-  const drop = $("drop");
-  ["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
-  document.addEventListener("dragleave", (e) => { if (e.target === drop) drop.classList.remove("over"); });
-  document.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); if (me && e.dataTransfer && e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files); });
-  if (!window.matchMedia("(pointer: fine)").matches) drop.hidden = true;
+  $("addGo").onclick = async () => {
+    const todo = addItems.filter((it) => it.st !== "ok"); if (!todo.length || adding) return;
+    adding = true; renderDest();
+    const dest = addDest, total = todo.length; let n = 0, quota = false;
+    $("addProg").hidden = false;
+    for (const it of todo) {
+      n++;
+      $("addMsg").textContent = `保存中… ${n} / ${total} 枚目（アプリを閉じずにお待ちください）`;
+      $("addBar").style.width = `${Math.round(((n - 1) / total) * 100)}%`;
+      it.st = "go"; renderPicker();
+      try { await saveOne(it, dest); it.st = "ok"; }
+      catch (e) { it.st = "ng"; if (/exceeded|quota|too large|size/i.test(String(e && e.message))) quota = true; }
+      renderPicker();
+    }
+    $("addBar").style.width = "100%";
+    adding = false; renderDest();
+    const ng = addItems.filter((it) => it.st === "ng").length, ok = total - ng;
+    await loadAll();
+    if (ng) {
+      $("addMsg").textContent = `${ok}枚保存しました。${ng}枚は保存できませんでした${quota ? "（保存容量がいっぱいか、写真が大きすぎます）" : ""}。下のボタンで失敗した分だけ再試行できます。`;
+      renderPicker();
+    } else {
+      toast(`${ok}枚保存しました`);
+      for (const it of addItems) URL.revokeObjectURL(it.url);
+      addItems = []; $("addProg").hidden = true;
+      if (parseHash().name === "add") back(); else refreshView();
+    }
+  };
+  // パソコン：どの画面でも写真をドラッグ＆ドロップで追加
+  let pendingDrop = null, dragDepth = 0;
+  const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
+  document.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+  document.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+  document.addEventListener("drop", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+    if (!me || !myName || !loaded || adding) return;
+    const files = e.dataTransfer.files; if (!files.length) return;
+    const r = parseHash();
+    if (r.name === "add") { addFiles(files); return; }
+    pendingDrop = [...files].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    go("#/add" + (r.name === "album" && r.id ? "?album=" + encodeURIComponent(r.id) : ""));
+  });
+  window.addEventListener("beforeunload", (e) => { if (adding) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ---------- アルバム作成・編集 ----------
+  let cvList = [], cvIdx = 0, editId = null;
+  function renderNew(r) {
+    editId = r.name === "edit-album" ? r.id : null;
+    const a = editId && albumById(editId);
+    if (editId && !a) { toast("このアルバムは見つかりませんでした"); go("#/albums", { replace: true }); return; }
+    $("newTitle").textContent = a ? "アルバム編集" : "アルバム作成";
+    $("newGo").textContent = a ? "保存する" : "作成する";
+    $("newName").value = a ? a.name : ""; $("newErr").textContent = "";
+    cvList = [null, ...photos.slice(0, 200)];
+    cvIdx = a && a.cover_photo_id ? Math.max(0, cvList.findIndex((p) => p && p.id === a.cover_photo_id)) : 0;
+    const s = $("cvStrip"); s.textContent = "";
+    cvList.forEach((p, i) => {
+      const b = el("button"); b.type = "button"; b.setAttribute("role", "option");
+      b.setAttribute("aria-label", p ? `表紙候補 ${i}（${ymd(p.created_at)}）` : "表紙なし");
+      if (p) { b.dataset.img = thumbOf(p); } else b.textContent = "なし";
+      b.onclick = () => { cvIdx = i; showCover(); };
+      s.appendChild(b);
+    });
+    fillImgs(s);
+    showCover();
+  }
+  function showCover() {
+    const p = cvList[cvIdx];
+    setImg($("cvWin"), p, "表紙なし\n（あとで変更できます）");
+    fillImgs($("cvWin").parentNode);
+    [...$("cvStrip").children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === cvIdx)));
+    const cur = $("cvStrip").children[cvIdx]; if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  $("cvPrev").onclick = () => { cvIdx = (cvIdx - 1 + cvList.length) % cvList.length; showCover(); };
+  $("cvNext").onclick = () => { cvIdx = (cvIdx + 1) % cvList.length; showCover(); };
+  $("newForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("newName").value.trim();
+    if (!name) { $("newErr").textContent = "アルバム名を入れてください。"; return; }
+    if (name.length > 40) { $("newErr").textContent = "アルバム名は40文字までです。"; return; }
+    if (dbOld) { $("newErr").textContent = "データベースの更新（アルバム機能）がまだのため作成できません。"; return; }
+    const cover = cvList[cvIdx] ? cvList[cvIdx].id : null;
+    $("newGo").disabled = true; $("newErr").textContent = "";
+    const q = editId ? sb.from("albums").update({ name, cover_photo_id: cover }).eq("id", editId).select().single()
+                     : sb.from("albums").insert({ name, cover_photo_id: cover, created_name: myName }).select().single();
+    let data = null, error = null;
+    try { ({ data, error } = await q); } catch (err) { error = err || {}; }
+    $("newGo").disabled = false;
+    if (error) { $("newErr").textContent = error.code === "23505" ? "同じ名前のアルバムがあります。別の名前にしてください。" : "保存できませんでした。もう一度お試しください。"; return; }
+    await loadAll();
+    toast(editId ? "保存しました" : "アルバムを作成しました");
+    if (editId) back(); else go("#/album/" + encodeURIComponent(data.id), { replace: true });
+  });
+
+  // ---------- 設定 ----------
+  function renderSettings() {
+    for (const [row, panel] of [["rowName", "pName"], ["rowSize", "pSize"]]) { $(row).setAttribute("aria-expanded", "false"); $(panel).hidden = true; }
+    $("curName").textContent = myName;
+    $("meLine").textContent = `${myName} でログイン中`;
+  }
+  function toggle(row, panel) { const open = $(panel).hidden; $(panel).hidden = !open; $(row).setAttribute("aria-expanded", String(open)); return open; }
+  $("rowName").onclick = () => { if (toggle("rowName", "pName")) { $("renameInput").value = myName; $("renameInput").focus(); } };
+  $("pName").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("renameInput").value.trim(); if (!name) return;
+    const { data, error } = await sb.auth.updateUser({ data: { name } });
+    if (error) { toast("保存できませんでした"); return; }
+    me = data.user; myName = name; renderSettings(); toast("呼び名を保存しました");
+  });
+  $("rowSize").onclick = async () => {
+    if (!toggle("rowSize", "pSize")) return;
+    const p = $("pSize"); p.textContent = "確認中…";
+    const { data, error } = await sb.rpc("photo_storage_usage");
+    p.textContent = "";
+    const lim = LIMIT_MB * 1024 * 1024;
+    if (error || data == null) {
+      p.append(el("div", "big", "使用量を取得できませんでした"), el("div", "note", "データベースの更新がまだか、通信できない状態です。上限は " + fmtBytes(lim) + "（Supabase 無料プラン）です。"));
+    } else {
+      const used = Number(data), pct = Math.min(100, (used / lim) * 100);
+      const m = el("div", "meter"), i = el("i"); i.style.width = pct.toFixed(1) + "%"; m.appendChild(i);
+      p.append(el("div", "big", `${fmtBytes(used)} / ${fmtBytes(lim)}`), m,
+        el("div", "note", `使用率 ${pct.toFixed(1)}%・写真 ${photos.length} 枚（上限は Supabase 無料プランの写真保存容量）`));
+    }
+  };
+  $("rowOut").onclick = () => confirmBox("ログアウトしますか？", "もう一度使うときは、メールアドレスとパスワードでログインします。", "ログアウト", async () => {
+    $("mConfirm").hidden = true; await sb.auth.signOut(); history.replaceState({ d: 0 }, "", "#/");
+  });
 })();
 </script>
 </body>
