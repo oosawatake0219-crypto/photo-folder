@@ -275,6 +275,18 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 #sAdd .stage > .card { --content-lift: 0; margin-top: calc(var(--u) * 247 + var(--header-offset)); padding-top: calc(var(--u) * 14) !important; }
 #sSettings .stage > .card { --content-lift: 0; margin-top: calc(var(--u) * 285 + var(--header-offset)); padding-top: calc(var(--u) * 14) !important; }
 #sAlbums .shelf { min-height: calc(var(--u) * 500); }
+
+/* Fit the creation form in the available screen, keeping scrolling for the keyboard and short landscape screens. */
+#sNew { --new-content-top: calc(var(--u) * 233 + var(--header-offset)); }
+#sNew .stage { padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+#sNew .stage > .card { min-height: 0; padding: 12px 12px 10px !important; }
+#sNew .sec { margin-top: 7px !important; }
+#sNew #newName { padding-block: 7px; }
+#sNew .cbook { margin-top: 2px; width: min(52%, 158px, max(72px, calc((100svh - var(--new-content-top) - 230px - env(safe-area-inset-bottom, 0px)) * .72))); }
+#sNew .strip { padding-block: 12px 4px; }
+#sNew .strip button { width: 42px; height: 42px; }
+#sNew #newErr:empty { display: none; }
+#sNew #newGo { padding-block: 8px; min-height: 44px; margin-top: 4px; }
 </style>
 </head>
 <body>
