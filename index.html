@@ -224,6 +224,18 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 .menu .mi[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 .banner { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #fde7e2; color: #8a2e1e; font-size: 13px; }
 @media (prefers-reduced-motion: no-preference) { .tile, .book, .btn, .iconbtn { transition: transform .12s, filter .12s; } }
+
+/* Keep artwork navigation and its accessible hit area on the same layer. */
+.scr .topbtn.back { top: max(env(safe-area-inset-top, 0px), calc(var(--header-offset) + var(--u) * var(--back-y, 50))); left: calc(var(--u) * 10); width: max(44px, calc(var(--u) * 56)); height: max(44px, calc(var(--u) * 45)); border-radius: 999px; background: transparent; box-shadow: none; }
+.scr .topbtn.back svg { visibility: hidden; }
+.scr .topbtn.back:active { background: rgba(255,240,200,.25); transform: none; }
+#sPhoto, #sAdd, #sNew, #sSettings { --back-y: 40; }
+.scr .plaque { left: 50%; transform: translateX(-50%); border-radius: 26px 26px 20px 20px / 45% 45% 38% 38%; }
+#sPhoto .topbtn.r1, #sPhoto .topbtn.r2 { border-radius: 50%; }
+#sPhoto .dframe { min-height: 0; margin-inline: calc(var(--u) * 8); }
+#sPhoto .dphoto { min-height: 0; }
+#sPhoto .dphoto img { height: auto; max-height: max(140px, calc(100svh - var(--u) * 170 - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); object-fit: contain; }
+#sPhoto .ddate { padding-top: calc(var(--u) * 8); }
 </style>
 </head>
 <body>
