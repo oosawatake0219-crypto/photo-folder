@@ -1,11 +1,11 @@
 // アプリの画面部分だけをスマホに保存して、起動を速くします（写真データは毎回サーバーから取得）。
 // 画面を更新したら CACHE の番号を上げる → 次に開いたとき新しい画面に切り替わります。
-const CACHE = "photo-folder-v7";
+const CACHE = "photo-folder-v8";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png",
   "./assets/home.webp", "./assets/bg-detail.webp", "./assets/frame-album.webp", "./assets/frame-favs.webp",
   "./assets/frame-photos.webp", "./assets/part-album-cover.webp", "./assets/part-book0.webp", "./assets/part-book1.webp",
-  "./assets/part-book2.webp", "./assets/part-book3.webp", "./assets/part-create-book.webp", "./assets/part-shelf-row.webp",
+  "./assets/part-book2.webp", "./assets/part-book3.webp", "./assets/part-create-book.webp", "./assets/part-shelf-row.webp", "./assets/part-shelf-row1.webp", "./assets/part-shelf-row2.webp",
   "./assets/scene-add.webp", "./assets/scene-album.webp", "./assets/scene-albums.webp", "./assets/scene-create.webp",
   "./assets/scene-favs.webp", "./assets/scene-photos.webp", "./assets/scene-settings.webp"];
 
