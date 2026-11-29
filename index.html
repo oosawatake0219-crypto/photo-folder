@@ -236,6 +236,20 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 #sPhoto .dphoto { min-height: 0; }
 #sPhoto .dphoto img { height: auto; max-height: max(140px, calc(100svh - var(--u) * 170 - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); object-fit: contain; }
 #sPhoto .ddate { padding-top: calc(var(--u) * 8); }
+
+/* Cover the reference photo and its printed date for every aspect ratio. */
+#sPhoto .stage { background-position: center var(--header-offset); }
+#sPhoto .dframe { margin-inline: calc(var(--u) * 4); min-height: calc(var(--u) * 580); }
+#sPhoto .dphoto { flex: 1; display: grid; place-items: center; }
+#sPhoto .dphoto img { max-height: min(calc(var(--u) * 500), max(140px, calc(100svh - var(--u) * 170))); }
+.scr .plaque { font-size: calc(var(--u) * 19); letter-spacing: .035em; }
+#sPhotos .plaque, #sAlbums .plaque, #sFavs .plaque, #sAlbum .plaque { border-radius: 32% 32% 26% 26% / 48% 48% 42% 42%; }
+#sPhotos .plaque::before, #sAlbums .plaque::before, #sFavs .plaque::before, #sAlbum .plaque::before { content: ''; position: absolute; inset: 7px; border: 1px solid #d8b66b; border-radius: inherit; pointer-events: none; }
+#sAdd .plaque { border-radius: 30% 30% 22% 22% / 38% 38% 28% 28%; box-shadow: inset 0 0 0 2px #bc8357, inset 0 0 0 5px #f9dfd7, inset 0 0 0 6px #d8ad78, 0 4px 12px #643a2450; }
+#sNew .plaque { border-radius: 24% 24% 18% 18% / 38% 38% 30% 30%; }
+#sNew .sec { font-size: clamp(15px, calc(var(--u) * 16), 20px); letter-spacing: .025em; }
+#sNew .sec svg { width: 18px; height: 18px; flex: 0 0 18px; }
+#newName { width: calc(100% - 26px); align-self: flex-end; }
 </style>
 </head>
 <body>
@@ -383,8 +397,8 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
     <h2 class="plaque" style="--x:68;--y:160;--w:240;--h:74"><span id="newTitle">アルバム作成</span></h2>
     <form class="card" id="newForm" style="padding-top:calc(var(--u) * 52)">
       <label class="f"><span class="sec" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>アルバム名</span>
-        <input class="inp" id="newName" maxlength="40" required autocomplete="off" placeholder="例：旅行（40文字まで）"></label>
-      <div class="sec" style="margin-top:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>表紙を選ぶ<span class="note" style="font-family:var(--round)">（なしでもOK）</span></div>
+        <input class="inp" id="newName" maxlength="40" required autocomplete="off"></label>
+      <div class="sec" style="margin-top:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>表紙を選ぶ</div>
       <div class="cwrap">
         <button class="circ" type="button" id="cvPrev" aria-label="前の表紙"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 6l-6 6 6 6"/></svg></button>
         <div class="cbook"><div class="bw" id="cvWin"></div></div>
