@@ -94,6 +94,20 @@ select.inp { appearance: none; -webkit-appearance: none; background-image: linea
 .grid .tile.polar:nth-child(4n+2) { transform: rotate(1deg); }
 .grid .tile.polar:nth-child(4n+3) { transform: rotate(.8deg); }
 .grid .tile.polar:nth-child(4n) { transform: rotate(-.9deg); }
+/* 複数選択 */
+#gPhotos .tile { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#gPhotos .tile img { -webkit-user-drag: none; pointer-events: none; }
+#gPhotos.selecting { padding-bottom: 90px; }
+#gPhotos.selecting .tile .ph { opacity: .82; }
+#gPhotos .tile.sel { box-shadow: 0 0 0 calc(var(--u) * 7) #76844c, 0 2px 8px rgba(60,40,20,.22); }
+#gPhotos .tile.sel .ph { opacity: 1; }
+#gPhotos.selecting .tile::after { content: ""; position: absolute; top: calc(var(--u) * 14); right: calc(var(--u) * 14); width: calc(var(--u) * 46); height: calc(var(--u) * 46); border-radius: 50%; background: rgba(255,255,255,.75); box-shadow: inset 0 0 0 calc(var(--u) * 4) #fff, 0 1px 3px rgba(0,0,0,.3); }
+#gPhotos.selecting .tile.sel::after { background: #76844c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 70% no-repeat; }
+.pg .chip[data-k="sel"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M7.5 12.5l3 3 6-6.5'/%3E%3C/svg%3E"); }
+.selbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: min(460px, calc(100vw - 24px)); display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 18px; border-radius: 999px; background: rgba(60,36,22,.95); color: #fff8e8; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.selbar b { flex: 1; font: 700 15px var(--serif); white-space: nowrap; }
+.selbar .btn { padding: 9px 16px; font-size: 15px; letter-spacing: .04em; }
+.selbar .btn.plain { background: transparent; color: #fff8e8; box-shadow: inset 0 0 0 1.5px rgba(255,248,232,.5); }
 .empty { text-align: center; padding: 36px 8px; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .empty b { font-family: var(--serif); color: var(--ink); font-size: 17px; }
 
@@ -596,6 +610,19 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
     <div class="acts"><button class="btn plain" type="button" data-close>やめる</button><button class="btn danger" id="mConfOk" type="button"></button></div>
   </div>
 </div>
+<div class="selbar" id="selBar" hidden role="toolbar" aria-label="選択した写真">
+  <b id="selCount">0枚選択中</b>
+  <button class="btn plain" type="button" id="selCancel">やめる</button>
+  <button class="btn orange" type="button" id="selMove">アルバムへ</button>
+</div>
+<div class="modal" id="mMove" hidden role="dialog" aria-modal="true" aria-labelledby="mMoveT">
+  <form class="card mbox" id="moveForm">
+    <h3 id="mMoveT">アルバムに入れる</h3>
+    <label class="f">入れるアルバム<select class="inp" id="moveSel"></select></label>
+    <div class="note" id="moveNote"></div>
+    <div class="acts"><button class="btn plain" type="button" data-close>やめる</button><button class="btn" id="moveOk" type="submit">入れる</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <script src="config.js"></script>
@@ -756,6 +783,7 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
     const restore = fwd ? 0 : (scrollMap.get(key) || 0);
     fwd = false; curKey = null;
     closeModals();
+    if (r.name !== "photos" && selMode) setSel(false);
     const map = { "": [ "sHome", renderHome ], photos: [ "sPhotos", renderPhotos ], albums: [ "sAlbums", renderAlbums ], favs: [ "sFavs", renderFavs ],
       album: [ "sAlbum", renderAlbum ], photo: [ "sPhoto", renderPhoto ], add: [ "sAdd", renderAdd ], "new-album": [ "sNew", renderNew ], "edit-album": [ "sNew", renderNew ], settings: [ "sSettings", renderSettings ] };
     const [view, fn] = map[r.name] || map[""];
@@ -810,11 +838,68 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
       const u = urlOf(thumbOf(p)); if (u) { const i = el("img"); i.alt = ""; i.loading = "lazy"; i.src = u; ph.appendChild(i); }
       t.appendChild(ph);
       t.onclick = () => openPhoto(p.id, ids);
+      if (container.id === "gPhotos") selectable(t, p.id, ids);
       container.appendChild(t);
     }
     fillImgs(container);
   }
   function openPhoto(id, ids) { ctxIds = ids; try { sessionStorage.setItem("ctx", JSON.stringify(ids)); } catch (e) {} go("#/photo/" + encodeURIComponent(id)); }
+
+  // ---------- 写真一覧の複数選択（長押し or 「選択」ボタン） ----------
+  let selMode = false; const selIds = new Set();
+  function selectable(t, id, ids) {
+    t.classList.toggle("sel", selIds.has(id));
+    let timer = 0, x0 = 0, y0 = 0, longed = false;
+    const stop = () => { clearTimeout(timer); timer = 0; };
+    t.addEventListener("touchstart", (e) => { if (e.touches.length !== 1) return stop(); longed = false; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+      timer = setTimeout(() => { timer = 0; longed = true; if (navigator.vibrate) navigator.vibrate(15); if (!selMode) setSel(true); toggleSel(id, t, true); }, 480); }, { passive: true });
+    t.addEventListener("touchmove", (e) => { const m = e.touches[0]; if (Math.abs(m.clientX - x0) > 10 || Math.abs(m.clientY - y0) > 10) stop(); }, { passive: true });
+    t.addEventListener("touchend", (e) => { stop(); if (longed) { e.preventDefault(); } });
+    t.addEventListener("touchcancel", stop);
+    t.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!("ontouchstart" in window)) { if (!selMode) setSel(true); toggleSel(id, t, true); } });
+    t.onclick = (e) => { if (longed) { longed = false; e.preventDefault(); return; } if (selMode) toggleSel(id, t); else openPhoto(id, ids); };
+  }
+  function toggleSel(id, t, on) {
+    const v = on === undefined ? !selIds.has(id) : on;
+    if (v) selIds.add(id); else selIds.delete(id);
+    t.classList.toggle("sel", v); t.setAttribute("aria-pressed", String(v)); updSelBar();
+  }
+  function setSel(on) {
+    selMode = on; if (!on) selIds.clear();
+    $("gPhotos").classList.toggle("selecting", on);
+    for (const t of $("gPhotos").children) { t.classList.remove("sel"); if (on) t.setAttribute("aria-pressed", "false"); else t.removeAttribute("aria-pressed"); }
+    const c = $("chips").querySelector('[data-k="sel"]'); if (c) { c.setAttribute("aria-pressed", String(on)); c.firstChild.textContent = on ? "選択をやめる" : "選択"; }
+    updSelBar();
+  }
+  function updSelBar() {
+    for (const id of [...selIds]) if (!photoById(id)) selIds.delete(id);
+    $("selBar").hidden = !selMode || $("sPhotos").hidden;
+    $("selCount").textContent = selIds.size + "枚選択中";
+    $("selMove").disabled = !selIds.size || dbOld;
+  }
+  $("selCancel").onclick = () => setSel(false);
+  $("selMove").onclick = () => {
+    if (!selIds.size) return;
+    albumOptions($("moveSel"), "");
+    if (albums.length) $("moveSel").value = albums[0].id;
+    $("moveNote").textContent = `選んだ${selIds.size}枚をこのアルバムに入れます（いま別のアルバムに入っている写真は、こちらに移ります）。`;
+    openModal("mMove");
+  };
+  $("moveForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ids = [...selIds]; if (!ids.length) return;
+    const aid = $("moveSel").value || null;
+    const patch = { album_id: aid, updated_name: myName, updated_at: new Date().toISOString() };
+    $("moveOk").disabled = true;
+    const { error } = await sb.from("photos").update(patch).in("id", ids);
+    $("moveOk").disabled = false;
+    if (error) { toast("入れられませんでした。もう一度お試しください"); return; }
+    for (const id of ids) { const p = photoById(id); if (p) Object.assign(p, patch); }
+    $("mMove").hidden = true;
+    const a = aid && albumById(aid);
+    toast(`${ids.length}枚を「${a ? a.name : "未分類"}」に入れました`);
+    setSel(false); renderPhotos(parseHash()); scheduleReload();
+  });
 
   // 写真一覧
   function renderPhotos(r) {
@@ -824,6 +909,7 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
     const none = photos.filter((p) => !p.album_id).length;
     const items = [[ALL, "すべて", photos.length], [NONE, "未分類", none], ...albums.map((a) => [a.id, a.name, photos.filter((p) => p.album_id === a.id).length])];
     const cur = items.some((i) => i[0] === f) ? f : ALL;
+    if (photos.length) { const s = el("button", "chip", selMode ? "選択をやめる" : "選択"); s.type = "button"; s.dataset.k = "sel"; s.setAttribute("aria-pressed", String(selMode)); s.onclick = () => setSel(!selMode); box.appendChild(s); }
     for (const [k, label, n] of items) {
       const b = el("button", "chip", label); b.type = "button"; b.setAttribute("aria-pressed", String(k === cur));
       b.dataset.k = k === ALL ? "all" : k === NONE ? "none" : "album";
@@ -832,7 +918,10 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
       box.appendChild(b);
     }
     const list = photos.filter((p) => cur === ALL || (cur === NONE ? !p.album_id : p.album_id === cur));
+    $("gPhotos").classList.toggle("selecting", selMode);
     tiles($("gPhotos"), list, true);
+    if (selMode) for (const t of $("gPhotos").children) t.setAttribute("aria-pressed", String(t.classList.contains("sel")));
+    updSelBar();
     $("ePhotos").hidden = list.length > 0;
     $("ePhotos").querySelector("b").textContent = photos.length ? "この絞り込みの写真はありません" : "まだ写真がありません";
     const pressed = box.querySelector('[aria-pressed="true"]'); if (pressed && pressed.scrollIntoView && cur !== ALL) pressed.scrollIntoView({ block: "nearest", inline: "center" });
@@ -949,8 +1038,8 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
 
   // メニュー
   function openModal(id) { $(id).hidden = false; const f = $(id).querySelector("button, a, input, textarea, select"); if (f) f.focus(); }
-  function closeModals() { for (const m of ["mMenu", "mEdit", "mSet", "mConfirm"]) $(m).hidden = true; }
-  for (const m of ["mMenu", "mEdit", "mSet", "mConfirm"]) $(m).addEventListener("click", (e) => { if (e.target === $(m) || e.target.closest("[data-close]")) $(m).hidden = true; });
+  function closeModals() { for (const m of ["mMenu", "mEdit", "mSet", "mConfirm", "mMove"]) $(m).hidden = true; }
+  for (const m of ["mMenu", "mEdit", "mSet", "mConfirm", "mMove"]) $(m).addEventListener("click", (e) => { if (e.target === $(m) || e.target.closest("[data-close]")) $(m).hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
   $("moreBtn").onclick = async () => {
     const p = photoById(curPhoto); if (!p) return;
