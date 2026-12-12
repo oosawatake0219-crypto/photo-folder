@@ -99,6 +99,9 @@ select.inp { appearance: none; -webkit-appearance: none; background-image: linea
 .albchecks .ac { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #fffaf0; box-shadow: inset 0 0 0 1.5px #dcc9a0; font: 700 14px var(--serif); cursor: pointer; }
 .albchecks .ac input { width: 18px; height: 18px; accent-color: #76844c; margin: 0; }
 /* 複数選択 */
+#gPhotos .tile.inalb { cursor: default; }
+#gPhotos .tile.inalb .ph { opacity: .35; filter: grayscale(.6); }
+#gPhotos.selecting .tile.inalb::after { content: attr(data-tag); width: auto; height: auto; padding: calc(var(--u) * 6) calc(var(--u) * 14); border-radius: 999px; background: rgba(60,36,22,.85); color: #fff8e8; font: 700 calc(var(--u) * 24)/1.2 var(--serif); box-shadow: none; }
 #gPhotos .tile { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #gPhotos .tile img { -webkit-user-drag: none; pointer-events: none; }
 #gPhotos.selecting { padding-bottom: 90px; }
@@ -877,6 +880,11 @@ body.dragging .dropzone { background: #fbe4e8; border-color: var(--pink-dk); }
   // ---------- 写真一覧の複数選択（長押し or 「選択」ボタン） ----------
   let selMode = false, selTo = ""; const selIds = new Set(); // selTo = アルバムから「一覧から選ぶ」で来たときの入れ先
   function selectable(t, id, ids) {
+    const p0 = photoById(id);
+    if (selTo && p0 && inAlb(p0, selTo)) { // アルバムに入っている写真は選べない
+      selIds.delete(id); t.classList.add("inalb"); t.setAttribute("aria-disabled", "true"); t.setAttribute("aria-label", "追加済み"); t.dataset.tag = "追加済み";
+      t.addEventListener("contextmenu", (e) => e.preventDefault()); t.onclick = (e) => e.preventDefault(); return;
+    }
     t.classList.toggle("sel", selIds.has(id));
     let timer = 0, x0 = 0, y0 = 0, longed = false;
     const stop = () => { clearTimeout(timer); timer = 0; };
